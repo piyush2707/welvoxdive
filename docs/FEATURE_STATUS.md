@@ -14,8 +14,8 @@ This page is the single source of truth for what WelvoxDive can and can't do tod
 |---|---|
 | Architecture document | Implemented |
 | Permissions document | Implemented |
-| Project website | Planned |
-| Interactive popup demo (website only, no real control) | Planned |
+| Project website | Implemented |
+| Interactive popup demo (website only, no real control) | Implemented |
 
 ## Agent core
 
