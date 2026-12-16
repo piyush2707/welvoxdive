@@ -1,0 +1,61 @@
+# WelvoxDive example configuration
+#
+# STATUS: planned format. WelvoxDive has no application code yet, so nothing
+# reads this file today. It shows the shape we're designing toward, and the
+# fields may change.
+#
+# Never put real API keys in this file or commit them. Keys go in your
+# operating system's keychain, or in environment variables as shown below.
+
+version: 1
+
+# Who does the thinking
+providers:
+  default: example-cloud
+  list:
+    - id: example-cloud
+      kind: cloud
+      model: your-model-name
+      api_key_env: EXAMPLE_API_KEY      # reads the key from an environment variable
+    - id: example-local
+      kind: local
+      model: your-local-model
+      endpoint: http://localhost:11434  # a model running on your own machine
+
+# How much the agent may do (see docs/PERMISSIONS.md)
+# 0 = chat only, 1 = observe, 2 = ask first, 3 = trusted tasks
+permissions:
+  level: 0
+  screen_capture: false                 # must be turned on by you
+  always_ask_for:                       # these ask at every level
+    - delete_files
+    - send_message
+    - payments
+    - enter_credentials
+    - install_software
+    - system_settings
+    - terminal_commands
+
+# Voice
+voice:
+  enabled: false
+  speak_replies: false
+
+# Popup
+popup:
+  shortcut: "Ctrl+Shift+Space"          # example only, you choose your own
+  position: top-center
+
+# Emergency stop
+stop:
+  shortcut: "Ctrl+Shift+Escape"         # example only, you choose your own
+
+# Privacy
+privacy:
+  save_screenshots: false               # captures are used for the task, then dropped
+  keep_action_log: true
+  log_retention_days: 30
+
+# Look
+appearance:
+  theme: dark
