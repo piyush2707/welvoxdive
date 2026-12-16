@@ -1,0 +1,84 @@
+"""Tools the agent can use.
+
+A tool is a named ability, like "read a file". Each tool declares what kind of
+action it performs (see actions.py). The agent engine builds an Action from
+every tool call and sends it through the permission layer before the tool's
+run function is ever called. Tool code must never be called any other way.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any, Callable
+
+from .actions import ActionKind
+
+_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+class ToolError(Exception):
+    """A tool failed, or was used wrongly."""
+
+
+class UnknownToolError(ToolError):
+    """The named tool is not registered."""
+
+
+@dataclass(frozen=True)
+class ToolSpec:
+    """What a model is allowed to know about a tool: its name and purpose."""
+
+    name: str
+    description: str
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    kind: ActionKind
+    run: Callable[[dict[str, Any]], str]
+
+    def __post_init__(self) -> None:
+        if not _NAME.match(self.name):
+            raise ValueError("Tool names use lowercase letters, digits and underscores.")
+        if not self.description.strip():
+            raise ValueError("A tool needs a description.")
+        if not isinstance(self.kind, ActionKind):
+            raise TypeError("kind must be an ActionKind")
+        if self.kind is ActionKind.ANSWER:
+            raise ValueError("Tools can't use the answer kind. Answers are not tools.")
+        if not callable(self.run):
+            raise TypeError("run must be callable")
+
+    def spec(self) -> ToolSpec:
+        return ToolSpec(self.name, self.description)
+
+
+class ToolRegistry:
+    def __init__(self) -> None:
+        self._tools: dict[str, Tool] = {}
+
+    def register(self, tool: Tool) -> None:
+        if tool.name in self._tools:
+            raise ValueError(f"A tool named '{tool.name}' is already registered.")
+        self._tools[tool.name] = tool
+
+    def get(self, name: str) -> Tool:
+        try:
+            return self._tools[name]
+        except KeyError:
+            raise UnknownToolError(f"No tool named '{name}'.") from None
+
+    def names(self) -> tuple[str, ...]:
+        return tuple(sorted(self._tools))
+
+    def specs(self) -> tuple[ToolSpec, ...]:
+        return tuple(self._tools[n].spec() for n in self.names())
+
+    def __contains__(self, name: object) -> bool:
+        return name in self._tools
+
+    def __len__(self) -> int:
+        return len(self._tools)
