@@ -183,8 +183,8 @@ def test_tool_errors_are_recorded_not_raised():
         [ToolCall("first"), ToolCall("second"), FinalAnswer("ok")],
         PermissionLevel.TRUSTED,
         [
-            Tool("first", "Fails.", ActionKind.READ_FILE, boom),
-            Tool("second", "Crashes.", ActionKind.READ_FILE, crash),
+            Tool("first", "Fails.", ActionKind.CLICK, boom),
+            Tool("second", "Crashes.", ActionKind.CLICK, crash),
         ],
     )
     result = agent.run("try things")
@@ -229,8 +229,8 @@ def test_unexpected_provider_exception_is_also_an_error():
 
 
 def test_step_limit_stops_endless_loops():
-    probe = Probe()
-    script = [ToolCall("read_notes")] * 10
+    probe = Probe("click_ok", ActionKind.CLICK)
+    script = [ToolCall("click_ok")] * 10
     agent, provider, _ = build(script, PermissionLevel.TRUSTED, [probe.tool], max_steps=3)
     result = agent.run("loop forever")
     assert result.state is RunState.ERROR
