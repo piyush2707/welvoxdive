@@ -10,15 +10,19 @@ from .base import (
     ToolCall,
 )
 from .mock import MockCall, MockProvider
+from .openai_compatible import OpenAICompatibleProvider, build_messages, parse_reply
 
 __all__ = [
     "FinalAnswer",
     "MockCall",
     "MockProvider",
+    "OpenAICompatibleProvider",
     "Provider",
     "ProviderError",
     "Reply",
     "StepOutcome",
     "StepRecord",
     "ToolCall",
+    "build_messages",
+    "parse_reply",
 ]
