@@ -1,8 +1,8 @@
 """A small demo of the agent loop.
 
-No real AI and no real computer control: a scripted mock provider and two
-in-memory tools. It shows the loop, the permission checks and the approval
-step working together. Run it with:
+No real AI and no real computer control: a scripted mock provider and three
+in-memory tools. It shows the loop, the permission checks, the approval step
+and taint tracking working together. Run it with:
 
     python examples/run_mock_demo.py
 """
@@ -27,14 +27,21 @@ def archive_note(params):
     return f"Moved {name} to the archive."
 
 
-def make_agent(script, level):
+def open_note(params):
+    return f"Opened {params['name']}."
+
+
+def make_agent(script, level, you_say_yes=True):
     tools = ToolRegistry()
     tools.register(Tool("list_notes", "List the notes.", ActionKind.READ_FILE, list_notes))
     tools.register(Tool("archive_note", "Move a note to the archive.", ActionKind.MOVE_FILE, archive_note))
+    tools.register(Tool("open_note", "Open a note.", ActionKind.OPEN_APP, open_note))
 
     def approve(action):
-        print(f"   The agent asks: {action.description}  ->  you say yes")
-        return True
+        answer = "yes" if you_say_yes else "no"
+        extra = " (the task has read outside content)" if action.after_untrusted_content else ""
+        print(f"   The agent asks: {action.description}{extra}  ->  you say {answer}")
+        return you_say_yes
 
     return Agent(
         MockProvider(script),
@@ -72,4 +79,18 @@ agent = make_agent(
     PermissionLevel.TRUSTED,
 )
 show("Demo 2 finished", agent.run("Summarise this web page"))
+
+print("\nDemo 3: after reading a file, even a trusted agent asks before acting")
+agent = make_agent(
+    [
+        ToolCall("list_notes", reason="See which notes exist"),
+        ToolCall("open_note", {"name": "meeting.txt"}, reason="Open meeting.txt"),
+        FinalAnswer("I listed the notes, but you chose not to let me open one."),
+    ],
+    PermissionLevel.TRUSTED,
+    you_say_yes=False,
+)
+result = agent.run("Look at my notes")
+show("Demo 3 finished", result)
+print(f"   task read outside content: {result.tainted}")
 print(f"\nNotes left: {sorted(notes)}  Archive: {sorted(archive)}")
