@@ -40,6 +40,7 @@ class AuditEntry:
     description: str
     decision: Decision
     reason: str
+    after_untrusted_content: bool = False
 
 
 class PermissionPolicy:
@@ -99,6 +100,7 @@ class PermissionPolicy:
                 description=action.description,
                 decision=verdict.decision,
                 reason=verdict.reason,
+                after_untrusted_content=action.after_untrusted_content,
             )
         )
         return verdict
@@ -128,6 +130,12 @@ class PermissionPolicy:
 
         if action.kind in self.always_ask:
             return Verdict(Decision.ASK, "Sensitive action: always asks first.")
+
+        if action.after_untrusted_content:
+            return Verdict(
+                Decision.ASK,
+                "This task has read outside content, so the agent asks before acting.",
+            )
 
         if self._level is PermissionLevel.ASK_FIRST:
             return Verdict(Decision.ASK, "Level 2 asks before every action.")
