@@ -1,28 +1,6 @@
-"""AI provider interface and implementations."""
+"""WelvoxDive: an open-source AI computer agent.
 
-from .base import (
-    FinalAnswer,
-    Provider,
-    ProviderError,
-    Reply,
-    StepOutcome,
-    StepRecord,
-    ToolCall,
-)
-from .mock import MockCall, MockProvider
-from .openai_compatible import OpenAICompatibleProvider, build_messages, parse_reply
+Early development. See docs/FEATURE_STATUS.md for what actually works.
+"""
 
-__all__ = [
-    "FinalAnswer",
-    "MockCall",
-    "MockProvider",
-    "OpenAICompatibleProvider",
-    "Provider",
-    "ProviderError",
-    "Reply",
-    "StepOutcome",
-    "StepRecord",
-    "ToolCall",
-    "build_messages",
-    "parse_reply",
-]
+__version__ = "0.0.1"
