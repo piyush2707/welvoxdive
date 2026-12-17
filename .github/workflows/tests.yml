@@ -31,3 +31,6 @@ jobs:
 
       - name: Run tests
         run: pytest -q
+
+      - name: Run the agent demo
+        run: python examples/run_mock_demo.py
