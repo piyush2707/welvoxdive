@@ -10,9 +10,13 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 from .actions import ActionKind
+
+# Tools of these kinds bring outside content (file text, screen text) into the
+# task, so their output counts as untrusted unless the tool says otherwise.
+_UNTRUSTED_BY_DEFAULT = frozenset({ActionKind.READ_FILE, ActionKind.READ_SCREEN})
 
 _NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -44,6 +48,7 @@ class Tool:
     kind: ActionKind
     run: Callable[[dict[str, Any]], str]
     parameters: dict[str, Any] = field(default_factory=dict)
+    returns_untrusted: Optional[bool] = None
 
     def __post_init__(self) -> None:
         if not _NAME.match(self.name):
@@ -56,6 +61,19 @@ class Tool:
             raise ValueError("Tools can't use the answer kind. Answers are not tools.")
         if not callable(self.run):
             raise TypeError("run must be callable")
+        if self.returns_untrusted is not None and not isinstance(self.returns_untrusted, bool):
+            raise TypeError("returns_untrusted must be True, False or None")
+
+    @property
+    def output_is_untrusted(self) -> bool:
+        """True if this tool's output may contain text from outside the user.
+
+        Defaults to True for tools that read files or the screen. A tool can
+        set returns_untrusted explicitly, for example a browser tool.
+        """
+        if self.returns_untrusted is not None:
+            return self.returns_untrusted
+        return self.kind in _UNTRUSTED_BY_DEFAULT
 
     def spec(self) -> ToolSpec:
         return ToolSpec(self.name, self.description, dict(self.parameters))
@@ -86,4 +104,4 @@ class ToolRegistry:
         return name in self._tools
 
     def __len__(self) -> int:
-        return len(self._tools)
+        return len(self.
