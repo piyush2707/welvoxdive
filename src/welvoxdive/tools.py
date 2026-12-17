@@ -104,4 +104,6 @@ class ToolRegistry:
         return name in self._tools
 
     def __len__(self) -> int:
-        return len(self.
+        return len(self._tools)
+
+# end of tools.py
