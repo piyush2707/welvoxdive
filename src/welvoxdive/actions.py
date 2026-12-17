@@ -56,12 +56,18 @@ class Action:
     from_untrusted_content must be True when the idea for this action came from
     text found in a webpage, file, email or image rather than from the user.
     Such actions are never allowed (see docs/PERMISSIONS.md).
+
+    after_untrusted_content is set by the engine when the task has already read
+    outside content (files, pages or screen text). The permission layer then
+    asks before acting, even at the trusted level, because that content could
+    be trying to steer the agent.
     """
 
     kind: ActionKind
     description: str
     params: dict[str, Any] = field(default_factory=dict)
     from_untrusted_content: bool = False
+    after_untrusted_content: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.kind, ActionKind):
