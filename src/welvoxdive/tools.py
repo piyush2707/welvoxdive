@@ -9,7 +9,7 @@ run function is ever called. Tool code must never be called any other way.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from .actions import ActionKind
@@ -27,10 +27,14 @@ class UnknownToolError(ToolError):
 
 @dataclass(frozen=True)
 class ToolSpec:
-    """What a model is allowed to know about a tool: its name and purpose."""
+    """What a model is allowed to know about a tool: its name, purpose and inputs.
+
+    parameters is an optional JSON-schema-style description of the inputs.
+    """
 
     name: str
     description: str
+    parameters: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -39,6 +43,7 @@ class Tool:
     description: str
     kind: ActionKind
     run: Callable[[dict[str, Any]], str]
+    parameters: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not _NAME.match(self.name):
@@ -53,7 +58,7 @@ class Tool:
             raise TypeError("run must be callable")
 
     def spec(self) -> ToolSpec:
-        return ToolSpec(self.name, self.description)
+        return ToolSpec(self.name, self.description, dict(self.parameters))
 
 
 class ToolRegistry:
