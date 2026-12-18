@@ -4,7 +4,18 @@ This page lists the outside software WelvoxDive uses and where its license can b
 
 ## Application code
 
-None yet. The project has no application code, so there are no code dependencies. When Phase 2 starts, every library we add will be listed here with its license.
+None. The agent core uses only Python's standard library, so it has no runtime dependencies. Every library we add from now on will be listed here with its license.
+
+## Development and testing
+
+These are only needed to build and test the project. They aren't part of what a user runs.
+
+| Tool | Used for | License |
+|---|---|---|
+| pytest | Running the automated tests | MIT |
+| setuptools | Building and installing the package | MIT |
+
+They're installed with `pip install -e ".[dev]"`.
 
 ## Project website
 
@@ -19,7 +30,7 @@ The fonts are loaded from Google's servers when someone visits the site. If that
 
 ## Build and deployment
 
-The site is published with GitHub Actions. The workflow in `.github/workflows/pages.yml` uses actions published by GitHub (checkout, configure-pages, upload-pages-artifact and deploy-pages). They run only during deployment and aren't shipped with the site. Each action's license is listed in its own repository.
+The site is published, and the tests are run, with GitHub Actions. The workflows in `.github/workflows/` use actions published by GitHub (checkout, setup-python, configure-pages, upload-pages-artifact and deploy-pages). They run only on GitHub's servers and aren't shipped with the project. Each action's license is listed in its own repository.
 
 ## Project assets
 
