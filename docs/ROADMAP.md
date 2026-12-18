@@ -2,9 +2,9 @@
 
 WelvoxDive is built in six phases. Each phase has to work before the next one starts. There are no release dates, because dates for a project this early would be guesses.
 
-Current status: **Phase 1, in progress.** See [FEATURE_STATUS.md](FEATURE_STATUS.md) for what actually exists.
+Current status: **Phase 2, in progress.** See [FEATURE_STATUS.md](FEATURE_STATUS.md) for what actually exists.
 
-## Phase 1: Public foundation (in progress)
+## Phase 1: Public foundation (done, except the README)
 
 Get the project ready for people to read, question and contribute to.
 
@@ -13,21 +13,30 @@ Get the project ready for people to read, question and contribute to.
 - [x] Permission model
 - [x] Project website with an interactive popup demo
 - [x] Contribution, security and conduct files
-- [ ] Installation, extension and example docs
-- [ ] README
+- [x] Installation, extension and example docs
+- [x] Issue and pull request templates
+- [ ] README (written last, at the very end of the project)
 
 Done when: someone new can understand what WelvoxDive is, what exists and how to help.
 
-## Phase 2: Agent core
+## Phase 2: Agent core (in progress)
 
 The planning and decision-making part, with no computer control yet.
 
-- Task planning
-- First AI provider integration
-- Tool execution
-- Task verification
+- [x] Permission layer: levels, approvals, audit log, emergency stop
+- [x] Tool registry
+- [x] Agent loop with a step limit and a stop
+- [x] Provider interface and a scripted mock provider
+- [x] OpenAI-compatible provider (cloud or local), tested against a fake server
+- [x] Protection against outside content: flagged actions are denied, and a task that read outside content asks before acting
+- [x] Automated tests on every commit
+- [ ] Try the provider with a real model, cloud and local
+- [ ] Task verification
+- [ ] Error recovery beyond reporting the failure
+- [ ] A second provider adapter
+- [ ] Saved and viewable action log
 
-Done when: the agent can take a request, plan it, and report a result in a safe test environment.
+Done when: the agent can take a request, plan it, and report a result in a safe test environment, using a real model.
 
 ## Phase 3: Desktop runtime
 
@@ -36,7 +45,7 @@ Connect the agent to a real computer, behind the permission layer.
 - Operating system integration for the first supported platform
 - Screen capture with a visible indicator
 - Mouse and keyboard control
-- The permission system and emergency stop
+- Connecting the permission system to real actions, plus a global stop shortcut
 
 Done when: the agent can complete a simple task on a real machine, and every action asks for or follows the user's permissions.
 
