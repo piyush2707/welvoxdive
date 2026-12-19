@@ -1,4 +1,3 @@
-
 """Workspace-confined filesystem tools for WelvoxDive."""
 
 from __future__ import annotations
@@ -110,6 +109,25 @@ class Workspace:
 
         return "\n".join(entries) if entries else "(empty directory)"
 
+    def create_directory(self, relative_path: str) -> str:
+        """Create a directory inside the workspace without overwriting anything."""
+        path = self.resolve(relative_path)
+
+        if path.exists():
+            raise WorkspaceError("Directory path already exists.")
+
+        try:
+            path.mkdir(parents=True, exist_ok=False)
+        except OSError as exc:
+            raise WorkspaceError("Could not create the workspace directory.") from exc
+
+        path = self.resolve(relative_path)
+
+        if not path.is_dir():
+            raise WorkspaceError("Directory creation could not be verified.")
+
+        return f"Created directory {relative_path}."
+
     def delete_file(self, relative_path: str) -> str:
         path = self.resolve(relative_path)
 
@@ -144,7 +162,6 @@ class Workspace:
 
         destination_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Recheck paths after creating destination directories.
         source_path = self.resolve(source)
         destination_path = self.resolve(destination)
 
@@ -157,7 +174,6 @@ class Workspace:
         try:
             source_hash = self._file_hash(source_path)
 
-            # Exclusive creation prevents overwriting an existing file.
             with source_path.open("rb") as source_file:
                 with destination_path.open("xb") as destination_file:
                     shutil.copyfileobj(source_file, destination_file)
@@ -173,10 +189,7 @@ class Workspace:
         except OSError as exc:
             raise WorkspaceError("Could not copy the workspace file.") from exc
 
-        return (
-            f"Copied {source} to {destination} "
-            f"(sha256:{source_hash})."
-        )
+        return f"Copied {source} to {destination} (sha256:{source_hash})."
 
     def move_file(self, source: str, destination: str) -> str:
         source_path = self.resolve(source)
@@ -208,10 +221,7 @@ class Workspace:
         except OSError as exc:
             raise WorkspaceError("Could not move the workspace file.") from exc
 
-        return (
-            f"Moved {source} to {destination} "
-            f"(sha256:{source_hash})."
-        )
+        return f"Moved {source} to {destination} (sha256:{source_hash})."
 
 
 def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
@@ -254,6 +264,17 @@ def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
             parameters={
                 "type": "object",
                 "properties": {"path": {"type": "string"}},
+            },
+        ),
+        Tool(
+            name="create_workspace_directory",
+            description="Create a directory inside the workspace. Requires approval.",
+            kind=ActionKind.WRITE_FILE,
+            run=lambda p: workspace.create_directory(p.get("path", "")),
+            parameters={
+                "type": "object",
+                "properties": {"path": {"type": "string"}},
+                "required": ["path"],
             },
         ),
         Tool(
