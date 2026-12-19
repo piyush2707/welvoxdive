@@ -23,6 +23,7 @@ class WorkspaceVerifier:
         "copy_workspace_file",
         "move_workspace_file",
         "delete_workspace_file",
+        "create_workspace_directory",
     })
 
     def __init__(self, workspace: Workspace) -> None:
@@ -40,6 +41,7 @@ class WorkspaceVerifier:
         required: list[str] = []
         failed: list[str] = []
         expected: dict[str, str | None] = {}
+        expected_directories: set[str] = set()
 
         for index, step in enumerate(steps, start=1):
             name = step.call.tool
@@ -55,10 +57,15 @@ class WorkspaceVerifier:
                 continue
 
             try:
-                self._record_expected_state(step, expected)
+                self._record_expected_state(
+                    step,
+                    expected,
+                    expected_directories,
+                )
             except (OSError, ValueError, TypeError, WorkspaceError):
                 failed.append(label)
 
+        # Verify final file states.
         for path_value, expected_hash in expected.items():
             try:
                 path = self.workspace.resolve(path_value)
@@ -75,6 +82,17 @@ class WorkspaceVerifier:
 
             if not valid:
                 failed.append(f"final-state:{path_value}")
+
+        # Verify directories independently.
+        for path_value in expected_directories:
+            try:
+                path = self.workspace.resolve(path_value)
+                valid = path.exists() and path.is_dir()
+            except (OSError, ValueError, TypeError, WorkspaceError):
+                valid = False
+
+            if not valid:
+                failed.append(f"final-directory:{path_value}")
 
         completed = [
             label for label in required
@@ -109,9 +127,20 @@ class WorkspaceVerifier:
         self,
         step: StepRecord,
         expected: dict[str, str | None],
+        expected_directories: set[str],
     ) -> None:
         name = step.call.tool
         params = step.call.params
+
+        if name == "create_workspace_directory":
+            path_value = params.get("path")
+
+            if not isinstance(path_value, str):
+                raise ValueError("Invalid directory path.")
+
+            self.workspace.resolve(path_value)
+            expected_directories.add(path_value)
+            return
 
         if name == "write_workspace_file":
             path_value = params.get("path")
@@ -166,7 +195,6 @@ class WorkspaceVerifier:
             if name == "move_workspace_file":
                 expected[source] = None
             elif source not in expected:
-                # A copy must preserve the original source.
                 expected[source] = actual_hash
 
             return
