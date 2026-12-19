@@ -369,3 +369,69 @@ def test_declined_copy_preserves_source_and_destination(tmp_path):
     assert workspace.read_text("original.txt") == "keep me"
     assert not (tmp_path / "backup.txt").exists()
 
+
+def test_directory_creation_is_verified_from_disk(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "create_workspace_directory",
+                {"path": "projects/demo"},
+            ),
+            FinalAnswer("Directory created."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Create projects/demo.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert (tmp_path / "projects" / "demo").is_dir()
+
+
+def test_directory_creation_fails_verification_if_missing(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    from welvoxdive.filesystem import create_workspace_tools
+    from welvoxdive.tools import Tool
+
+    registry = ToolRegistry()
+
+    for tool in create_workspace_tools(workspace):
+        if tool.name == "create_workspace_directory":
+            registry.register(
+                Tool(
+                    name=tool.name,
+                    description=tool.description,
+                    kind=tool.kind,
+                    run=lambda params: "Directory created.",
+                    parameters=tool.parameters,
+                )
+            )
+        else:
+            registry.register(tool)
+
+    agent = Agent(
+        MockProvider([
+            ToolCall(
+                "create_workspace_directory",
+                {"path": "projects/demo"},
+            ),
+            FinalAnswer("Directory created."),
+        ]),
+        registry,
+        PermissionPolicy(PermissionLevel.TRUSTED),
+        approve=lambda action: True,
+        verifier=WorkspaceVerifier(workspace),
+    )
+
+    result = agent.run("Create projects/demo.")
+
+    assert result.state is RunState.ERROR
+    assert not result.verification.verified
+    assert "final-directory:projects/demo" in result.verification.failed_tools
+
+
