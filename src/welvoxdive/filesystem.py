@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .actions import ActionKind
-from .tools import Tool
+from .tools import Tool, ToolRegistry
 
 
 class WorkspaceError(Exception):
@@ -77,8 +77,6 @@ class Workspace:
             raise WorkspaceError("Target is not a regular file.")
 
         path.parent.mkdir(parents=True, exist_ok=True)
-
-        # Recheck after creating parent directories.
         path = self.resolve(relative_path)
 
         path.write_text(content, encoding="utf-8")
@@ -94,6 +92,7 @@ class Workspace:
             raise WorkspaceError("Directory does not exist.")
 
         entries = []
+
         for item in sorted(path.iterdir(), key=lambda entry: entry.name):
             if item.is_symlink():
                 kind = "symlink"
@@ -120,9 +119,7 @@ def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
             run=lambda params: workspace.read_text(params.get("path", "")),
             parameters={
                 "type": "object",
-                "properties": {
-                    "path": {"type": "string"},
-                },
+                "properties": {"path": {"type": "string"}},
                 "required": ["path"],
             },
         ),
@@ -147,14 +144,34 @@ def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
             name="list_workspace_directory",
             description="List files and folders inside the configured workspace.",
             kind=ActionKind.READ_FILE,
-            run=lambda params: workspace.list_directory(
-                params.get("path", ".")
-            ),
+            run=lambda params: workspace.list_directory(params.get("path", ".")),
             parameters={
                 "type": "object",
-                "properties": {
-                    "path": {"type": "string"},
-                },
+                "properties": {"path": {"type": "string"}},
             },
         ),
     )
+
+
+def register_workspace_tools(
+    registry: ToolRegistry,
+    workspace: Workspace,
+) -> tuple[Tool, ...]:
+    """Register workspace tools in a registry and return the registered tools.
+
+    Existing name conflicts are checked before registration so this helper
+    does not partially register a workspace tool set.
+    """
+
+    tools = create_workspace_tools(workspace)
+    existing = set(registry.names())
+    conflicts = [tool.name for tool in tools if tool.name in existing]
+
+    if conflicts:
+        names = ", ".join(conflicts)
+        raise ValueError(f"Workspace tool name conflict: {names}")
+
+    for tool in tools:
+        registry.register(tool)
+
+    return tools
