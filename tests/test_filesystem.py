@@ -227,3 +227,42 @@ def test_registration_conflict_does_not_partially_register(workspace):
         register_workspace_tools(registry, workspace)
 
     assert registry.names() == ("read_workspace_file",)
+
+
+def test_create_directory(workspace):
+    result = workspace.create_directory("projects/demo")
+
+    assert "Created directory" in result
+    assert (workspace.root / "projects" / "demo").is_dir()
+
+
+def test_create_directory_rejects_existing_directory(workspace):
+    (workspace.root / "existing").mkdir()
+
+    with pytest.raises(WorkspaceError):
+        workspace.create_directory("existing")
+
+
+def test_create_directory_rejects_existing_file(workspace):
+    (workspace.root / "existing.txt").write_text("hello")
+
+    with pytest.raises(WorkspaceError):
+        workspace.create_directory("existing.txt")
+
+
+def test_create_directory_rejects_unsafe_path(workspace):
+    with pytest.raises(WorkspaceError):
+        workspace.create_directory("../outside")
+
+
+def test_directory_tool_uses_write_permission(workspace):
+    tools = {
+        tool.name: tool
+        for tool in create_workspace_tools(workspace)
+    }
+
+    assert (
+        tools["create_workspace_directory"].kind
+        is ActionKind.WRITE_FILE
+    )
+
