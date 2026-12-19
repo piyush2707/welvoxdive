@@ -1,0 +1,208 @@
+
+from welvoxdive.engine import Agent, RunState
+from welvoxdive.filesystem import Workspace, register_workspace_tools
+from welvoxdive.permissions import PermissionLevel, PermissionPolicy
+from welvoxdive.providers import FinalAnswer, MockProvider, ToolCall
+from welvoxdive.tools import ToolRegistry
+from welvoxdive.workspace_verification import WorkspaceVerifier
+
+
+def build_agent(workspace, script, approve=None):
+    registry = ToolRegistry()
+    register_workspace_tools(registry, workspace)
+
+    return Agent(
+        MockProvider(script),
+        registry,
+        PermissionPolicy(PermissionLevel.TRUSTED),
+        approve=approve,
+        verifier=WorkspaceVerifier(workspace),
+    )
+
+
+def test_write_is_verified_from_disk(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "write_workspace_file",
+                {"path": "report.txt", "content": "Verified report"},
+            ),
+            FinalAnswer("Report saved."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Save a report.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert workspace.read_text("report.txt") == "Verified report"
+
+
+def test_write_fails_verification_if_content_differs(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "write_workspace_file",
+                {"path": "report.txt", "content": "Expected content"},
+            ),
+            FinalAnswer("Report saved."),
+        ],
+        approve=lambda action: True,
+    )
+
+    # Simulate a tool that reports success but writes different content.
+    original = workspace.write_text
+
+    def incorrect_write(path, content):
+        original(path, "Different content")
+        return "Write succeeded"
+
+    workspace.write_text = incorrect_write
+
+    result = agent.run("Save the expected report.")
+
+    assert result.state is RunState.ERROR
+    assert not result.verification.verified
+    assert result.verification.failed_tools
+
+
+def test_delete_is_verified_from_disk(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "remove.txt").write_text("remove me")
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall("delete_workspace_file", {"path": "remove.txt"}),
+            FinalAnswer("Deleted."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Delete the file.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert not (tmp_path / "remove.txt").exists()
+
+
+def test_delete_fails_if_file_remains(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "keep.txt").write_text("keep me")
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall("delete_workspace_file", {"path": "keep.txt"}),
+            FinalAnswer("Deleted."),
+        ],
+        approve=lambda action: True,
+    )
+
+    # Simulate a tool that claims deletion without changing the file.
+    from welvoxdive.filesystem import create_workspace_tools
+
+    registry = ToolRegistry()
+    tools = create_workspace_tools(workspace)
+
+    for tool in tools:
+        if tool.name == "delete_workspace_file":
+            from welvoxdive.tools import Tool
+            registry.register(Tool(
+                name=tool.name,
+                description=tool.description,
+                kind=tool.kind,
+                run=lambda params: "Deleted successfully",
+                parameters=tool.parameters,
+            ))
+        else:
+            registry.register(tool)
+
+    agent = Agent(
+        MockProvider([
+            ToolCall("delete_workspace_file", {"path": "keep.txt"}),
+            FinalAnswer("Deleted."),
+        ]),
+        registry,
+        PermissionPolicy(PermissionLevel.TRUSTED),
+        approve=lambda action: True,
+        verifier=WorkspaceVerifier(workspace),
+    )
+
+    result = agent.run("Delete the file.")
+
+    assert result.state is RunState.ERROR
+    assert not result.verification.verified
+    assert (tmp_path / "keep.txt").exists()
+
+
+def test_move_is_verified_from_disk(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "before.txt").write_text("move me")
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "move_workspace_file",
+                {"source": "before.txt", "destination": "after.txt"},
+            ),
+            FinalAnswer("Moved."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Move the file.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert not (tmp_path / "before.txt").exists()
+    assert workspace.read_text("after.txt") == "move me"
+
+
+def test_declined_mutation_fails_verification(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "write_workspace_file",
+                {"path": "blocked.txt", "content": "not written"},
+            ),
+            FinalAnswer("Finished."),
+        ],
+        approve=lambda action: False,
+    )
+
+    result = agent.run("Write a file.")
+
+    assert result.state is RunState.ERROR
+    assert not result.verification.verified
+    assert not (tmp_path / "blocked.txt").exists()
+
+
+def test_read_only_task_needs_no_mutation_verification(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "notes.txt").write_text("hello")
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall("read_workspace_file", {"path": "notes.txt"}),
+            FinalAnswer("Read complete."),
+        ],
+    )
+
+    result = agent.run("Read notes.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert result.verification.required_tools == ()
