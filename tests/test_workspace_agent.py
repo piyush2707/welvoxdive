@@ -5,11 +5,11 @@ from welvoxdive.providers import FinalAnswer, MockProvider, ToolCall
 from welvoxdive.tools import ToolRegistry
 
 
-def build_agent(workspace, script, approve=None):
+def build_agent(workspace, script, approve=None, level=PermissionLevel.TRUSTED):
     registry = ToolRegistry()
     register_workspace_tools(registry, workspace)
 
-    policy = PermissionPolicy(PermissionLevel.TRUSTED)
+    policy = PermissionPolicy(level)
 
     agent = Agent(
         MockProvider(script),
@@ -23,7 +23,7 @@ def build_agent(workspace, script, approve=None):
 
 def test_agent_reads_file_through_workspace_tool(tmp_path):
     workspace = Workspace(tmp_path)
-    (tmp_path / "notes.txt").write_text("Workspace data", encoding="utf-8")
+    (tmp_path / "notes.txt").write_text("Workspace data")
 
     agent, policy = build_agent(
         workspace,
@@ -40,7 +40,7 @@ def test_agent_reads_file_through_workspace_tool(tmp_path):
     assert policy.audit[0].kind.value == "read_file"
 
 
-def test_agent_write_requires_user_approval(tmp_path):
+def test_agent_write_requires_approval(tmp_path):
     workspace = Workspace(tmp_path)
     asked = []
 
@@ -91,16 +91,13 @@ def test_chat_only_agent_cannot_read_workspace(tmp_path):
     workspace = Workspace(tmp_path)
     (tmp_path / "secret.txt").write_text("Private data")
 
-    registry = ToolRegistry()
-    register_workspace_tools(registry, workspace)
-
-    agent = Agent(
-        MockProvider([
+    agent, _ = build_agent(
+        workspace,
+        [
             ToolCall("read_workspace_file", {"path": "secret.txt"}),
             FinalAnswer("No file access."),
-        ]),
-        registry,
-        PermissionPolicy(PermissionLevel.CHAT_ONLY),
+        ],
+        level=PermissionLevel.CHAT_ONLY,
     )
 
     result = agent.run("Read secret.txt")
@@ -108,3 +105,93 @@ def test_chat_only_agent_cannot_read_workspace(tmp_path):
     assert result.state is RunState.COMPLETED
     assert result.steps[0].outcome.value == "denied"
     assert result.steps[0].output != "Private data"
+
+
+def test_delete_requires_approval(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "remove.txt").write_text("important")
+
+    asked = []
+
+    agent, _ = build_agent(
+        workspace,
+        [
+            ToolCall("delete_workspace_file", {"path": "remove.txt"}),
+            FinalAnswer("Deletion complete."),
+        ],
+        approve=lambda action: asked.append(action) or True,
+    )
+
+    result = agent.run("Delete remove.txt")
+
+    assert result.state is RunState.COMPLETED
+    assert len(asked) == 1
+    assert asked[0].kind.value == "delete_file"
+    assert not (tmp_path / "remove.txt").exists()
+
+
+def test_declined_delete_preserves_file(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "keep.txt").write_text("keep this")
+
+    agent, _ = build_agent(
+        workspace,
+        [
+            ToolCall("delete_workspace_file", {"path": "keep.txt"}),
+            FinalAnswer("Deletion declined."),
+        ],
+        approve=lambda action: False,
+    )
+
+    agent.run("Delete keep.txt")
+
+    assert workspace.read_text("keep.txt") == "keep this"
+
+
+def test_move_requires_approval(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "before.txt").write_text("move this")
+
+    asked = []
+
+    agent, _ = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "move_workspace_file",
+                {"source": "before.txt", "destination": "after.txt"},
+            ),
+            FinalAnswer("Move complete."),
+        ],
+        approve=lambda action: asked.append(action) or True,
+    )
+
+    result = agent.run("Move before.txt to after.txt")
+
+    assert result.state is RunState.COMPLETED
+    assert len(asked) == 1
+    assert asked[0].kind.value == "move_file"
+    assert workspace.read_text("after.txt") == "move this"
+    assert not (tmp_path / "before.txt").exists()
+
+
+def test_declined_move_preserves_source(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "before.txt").write_text("keep this")
+
+    agent, _ = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "move_workspace_file",
+                {"source": "before.txt", "destination": "after.txt"},
+            ),
+            FinalAnswer("Move declined."),
+        ],
+        approve=lambda action: False,
+    )
+
+    agent.run("Move before.txt")
+
+    assert workspace.read_text("before.txt") == "keep this"
+    assert not (tmp_path / "after.txt").exists()
