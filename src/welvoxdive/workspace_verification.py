@@ -1,25 +1,25 @@
-
-"""Independent verification of workspace file mutations."""
+"""Independent verification of final workspace state after mutations."""
 
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
+import re
 from typing import Sequence
 
-from .filesystem import Workspace
+from .filesystem import Workspace, WorkspaceError
 from .providers.base import StepOutcome, StepRecord
 from .verification import VerificationResult
 
 
+_MOVE_HASH = re.compile(r"\(sha256:([0-9a-f]{64})\)\.$")
+
+
 class WorkspaceVerifier:
-    """Verify completed workspace mutations against actual disk state.
+    """Verify the final disk state after a sequence of workspace mutations.
 
-    Writes are checked against the requested content hash.
-    Deletes are checked for absence.
-    Moves are checked for source absence and destination presence.
-
-    This verifies resulting state; it is not an OS-level sandbox.
+    Successful writes establish expected content hashes. Moves carry forward
+    the source hash reported by the workspace move operation. Deletes establish
+    expected absence. Later operations update earlier expectations.
     """
 
     MUTATION_TOOLS = frozenset({
@@ -43,9 +43,11 @@ class WorkspaceVerifier:
         required: list[str] = []
         completed: list[str] = []
         failed: list[str] = []
+        expected: dict[str, str | None] = {}
 
         for index, step in enumerate(steps, start=1):
             name = step.call.tool
+
             if name not in self.MUTATION_TOOLS:
                 continue
 
@@ -57,20 +59,33 @@ class WorkspaceVerifier:
                 continue
 
             try:
-                valid = self._verify_step(step)
-            except (OSError, ValueError, TypeError):
+                self._record_expected_state(step, expected)
+            except (OSError, ValueError, TypeError, WorkspaceError):
+                failed.append(label)
+
+        # Verify each affected path once, using its final expected state.
+        for path_value, expected_hash in expected.items():
+            try:
+                path = self.workspace.resolve(path_value)
+
+                if expected_hash is None:
+                    valid = not path.exists()
+                elif not path.is_file():
+                    valid = False
+                else:
+                    valid = self._file_hash(path) == expected_hash
+
+            except (OSError, ValueError, TypeError, WorkspaceError):
                 valid = False
 
-            if valid:
-                completed.append(label)
-            else:
-                failed.append(label)
+            if not valid:
+                failed.append(f"final-state:{path_value}")
 
         verified = not failed
 
         if verified:
             message = (
-                "Workspace state verified."
+                "Workspace state verified across all mutations."
                 if required
                 else "No workspace mutations required verification."
             )
@@ -81,6 +96,13 @@ class WorkspaceVerifier:
                 + "."
             )
 
+        # Each completed operation is accounted for if its expected state
+        # could be recorded. Final-state failures are reported separately.
+        completed = [
+            label for label in required
+            if label not in failed
+        ]
+
         return VerificationResult(
             verified=verified,
             required_tools=tuple(required),
@@ -90,7 +112,11 @@ class WorkspaceVerifier:
             message=message,
         )
 
-    def _verify_step(self, step: StepRecord) -> bool:
+    def _record_expected_state(
+        self,
+        step: StepRecord,
+        expected: dict[str, str | None],
+    ) -> None:
         name = step.call.tool
         params = step.call.params
 
@@ -99,49 +125,61 @@ class WorkspaceVerifier:
             content = params.get("content")
 
             if not isinstance(path_value, str):
-                return False
+                raise ValueError("Invalid write path.")
             if not isinstance(content, str):
-                return False
+                raise ValueError("Invalid write content.")
 
-            path = self.workspace.resolve(path_value)
-            if not path.is_file():
-                return False
-
-            expected = hashlib.sha256(
+            self.workspace.resolve(path_value)
+            expected[path_value] = hashlib.sha256(
                 content.encode("utf-8")
-            ).digest()
-
-            actual = hashlib.sha256()
-            with path.open("rb") as file:
-                for chunk in iter(lambda: file.read(65536), b""):
-                    actual.update(chunk)
-
-            return actual.digest() == expected
+            ).hexdigest()
+            return
 
         if name == "delete_workspace_file":
             path_value = params.get("path")
-            if not isinstance(path_value, str):
-                return False
 
-            path = self.workspace.resolve(path_value)
-            return not path.exists()
+            if not isinstance(path_value, str):
+                raise ValueError("Invalid delete path.")
+
+            self.workspace.resolve(path_value)
+            expected[path_value] = None
+            return
 
         if name == "move_workspace_file":
             source_value = params.get("source")
             destination_value = params.get("destination")
 
             if not isinstance(source_value, str):
-                return False
+                raise ValueError("Invalid move source.")
             if not isinstance(destination_value, str):
-                return False
+                raise ValueError("Invalid move destination.")
 
-            source = self.workspace.resolve(source_value)
-            destination = self.workspace.resolve(destination_value)
+            self.workspace.resolve(source_value)
+            self.workspace.resolve(destination_value)
 
-            return (
-                not source.exists()
-                and destination.exists()
-                and destination.is_file()
-            )
+            match = _MOVE_HASH.search(step.output)
+            if match is None:
+                raise ValueError("Move result did not include a content hash.")
 
-        return False
+            source_hash = expected.get(source_value)
+
+            # If the source was not written earlier in this run, the move
+            # operation's recorded digest becomes the expected destination hash.
+            if source_hash is not None and source_hash != match.group(1):
+                raise ValueError("Move content hash does not match prior state.")
+
+            expected[source_value] = None
+            expected[destination_value] = match.group(1)
+            return
+
+        raise ValueError("Unsupported workspace mutation.")
+
+    @staticmethod
+    def _file_hash(path) -> str:
+        digest = hashlib.sha256()
+
+        with path.open("rb") as file:
+            for chunk in iter(lambda: file.read(65536), b""):
+                digest.update(chunk)
+
+        return digest.hexdigest()
