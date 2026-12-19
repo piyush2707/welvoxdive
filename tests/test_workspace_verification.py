@@ -264,3 +264,108 @@ def test_move_verification_detects_changed_destination_content(tmp_path):
     assert result.state is RunState.ERROR
     assert not result.verification.verified
     assert "final-state:target.txt" in result.verification.failed_tools
+
+
+def test_copy_is_verified_from_disk(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "original.txt").write_text("important data")
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "copy_workspace_file",
+                {"source": "original.txt", "destination": "backup.txt"},
+            ),
+            FinalAnswer("Copy complete."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Copy the original file.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert workspace.read_text("original.txt") == "important data"
+    assert workspace.read_text("backup.txt") == "important data"
+
+
+def test_copy_verification_detects_changed_destination(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "original.txt").write_text("original data")
+
+    original_copy = workspace.copy_file
+
+    def altered_copy(source, destination):
+        result = original_copy(source, destination)
+        workspace.write_text(destination, "changed data")
+        return result
+
+    workspace.copy_file = altered_copy
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "copy_workspace_file",
+                {"source": "original.txt", "destination": "backup.txt"},
+            ),
+            FinalAnswer("Copy complete."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Copy the original file.")
+
+    assert result.state is RunState.ERROR
+    assert not result.verification.verified
+    assert "final-state:backup.txt" in result.verification.failed_tools
+
+
+def test_copy_requires_approval(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "original.txt").write_text("keep me")
+
+    asked = []
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "copy_workspace_file",
+                {"source": "original.txt", "destination": "backup.txt"},
+            ),
+            FinalAnswer("Copy complete."),
+        ],
+        approve=lambda action: asked.append(action) or True,
+    )
+
+    result = agent.run("Copy the original file.")
+
+    assert result.state is RunState.COMPLETED
+    assert len(asked) == 1
+    assert asked[0].kind.value == "copy_file"
+
+
+def test_declined_copy_preserves_source_and_destination(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "original.txt").write_text("keep me")
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "copy_workspace_file",
+                {"source": "original.txt", "destination": "backup.txt"},
+            ),
+            FinalAnswer("Copy declined."),
+        ],
+        approve=lambda action: False,
+    )
+
+    result = agent.run("Copy the original file.")
+
+    assert result.state is RunState.ERROR
+    assert workspace.read_text("original.txt") == "keep me"
+    assert not (tmp_path / "backup.txt").exists()
+
