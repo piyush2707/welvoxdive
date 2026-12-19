@@ -33,8 +33,9 @@ verified.
 | Step results sent back to model | Implemented | |
 | Planning with a real AI model | Experimental | Fake-server tested; real-model testing pending |
 | Required-tool verification | Experimental | Checks recorded successful tool outcomes |
-| Expected-output verification | Experimental | Checks whether recorded tool output contains configured evidence text |
-| Independent verification of real-world state | Planned | |
+| Expected-output verification | Experimental | Checks recorded output text |
+| Independent evidence verifier | Experimental | Uses separately configured read-only inspection callbacks |
+| Real filesystem and screen verification | Planned | Requires actual computer-runtime tools and platform testing |
 | Error recovery beyond reporting failure | Planned | |
 | Multi-model routing | Planned | |
 
@@ -99,13 +100,12 @@ verified.
 
 ## Verification limitation
 
-The current verifiers inspect the tool outcomes and text returned by tools.
-A tool can report success without proving that the intended external state
-actually changed. Independent checks, such as reading a saved file back or
-inspecting a resulting screen state, are still planned.
+Independent evidence checks depend on callbacks supplied by the application.
+The current example uses simulated in-memory state, not the real filesystem.
+Production integrations must provide safe, read-only inspectors and test them
+against their actual platform.
 
 ## How this file is updated
 
 A feature moves to Implemented only after it has been tested and the
-change is committed. Pull requests that add features must update
-this page.
+change is committed. Pull requests that add features must update this page.
