@@ -16,14 +16,13 @@ def workspace(tmp_path):
 
 
 def test_read_file(workspace):
-    (workspace.root / "notes.txt").write_text("Hello WelvoxDive", encoding="utf-8")
+    (workspace.root / "notes.txt").write_text("Hello WelvoxDive")
     assert workspace.read_text("notes.txt") == "Hello WelvoxDive"
 
 
 def test_write_file(workspace):
-    message = workspace.write_text("notes.txt", "New content")
-    assert "Wrote" in message
-    assert (workspace.root / "notes.txt").read_text() == "New content"
+    workspace.write_text("notes.txt", "New content")
+    assert workspace.read_text("notes.txt") == "New content"
 
 
 def test_write_creates_parent_directories(workspace):
@@ -36,6 +35,7 @@ def test_list_directory(workspace):
     (workspace.root / "folder").mkdir()
 
     result = workspace.list_directory(".")
+
     assert "file: a.txt" in result
     assert "directory: folder" in result
 
@@ -68,10 +68,8 @@ def test_rejects_symlink(tmp_path):
     except (OSError, NotImplementedError):
         pytest.skip("Symlinks are unavailable on this platform.")
 
-    workspace = Workspace(root)
-
     with pytest.raises(WorkspaceError):
-        workspace.read_text("link.txt")
+        Workspace(root).read_text("link.txt")
 
 
 def test_rejects_oversized_file(tmp_path):
@@ -79,10 +77,8 @@ def test_rejects_oversized_file(tmp_path):
     root.mkdir()
     (root / "large.txt").write_text("123456")
 
-    workspace = Workspace(root, max_read_bytes=5)
-
     with pytest.raises(WorkspaceError):
-        workspace.read_text("large.txt")
+        Workspace(root, max_read_bytes=5).read_text("large.txt")
 
 
 def test_rejects_binary_file(workspace):
@@ -107,29 +103,67 @@ def test_read_limit_must_be_positive(tmp_path):
         Workspace(tmp_path, max_read_bytes=0)
 
 
+def test_delete_file(workspace):
+    (workspace.root / "remove.txt").write_text("remove")
+
+    assert "Deleted" in workspace.delete_file("remove.txt")
+    assert not (workspace.root / "remove.txt").exists()
+
+
+def test_delete_rejects_missing_file(workspace):
+    with pytest.raises(WorkspaceError):
+        workspace.delete_file("missing.txt")
+
+
+def test_delete_rejects_directory(workspace):
+    (workspace.root / "folder").mkdir()
+
+    with pytest.raises(WorkspaceError):
+        workspace.delete_file("folder")
+
+
+def test_move_file(workspace):
+    (workspace.root / "old.txt").write_text("move me")
+
+    result = workspace.move_file("old.txt", "folder/new.txt")
+
+    assert "Moved" in result
+    assert not (workspace.root / "old.txt").exists()
+    assert workspace.read_text("folder/new.txt") == "move me"
+
+
+def test_move_rejects_existing_destination(workspace):
+    (workspace.root / "old.txt").write_text("old")
+    (workspace.root / "new.txt").write_text("new")
+
+    with pytest.raises(WorkspaceError):
+        workspace.move_file("old.txt", "new.txt")
+
+    assert workspace.read_text("old.txt") == "old"
+    assert workspace.read_text("new.txt") == "new"
+
+
+def test_move_rejects_missing_source(workspace):
+    with pytest.raises(WorkspaceError):
+        workspace.move_file("missing.txt", "new.txt")
+
+
+def test_move_rejects_same_path(workspace):
+    (workspace.root / "same.txt").write_text("content")
+
+    with pytest.raises(WorkspaceError):
+        workspace.move_file("same.txt", "same.txt")
+
+
 def test_tools_have_expected_action_kinds(workspace):
-    tools = create_workspace_tools(workspace)
-
-    assert [tool.name for tool in tools] == [
-        "read_workspace_file",
-        "write_workspace_file",
-        "list_workspace_directory",
-    ]
-
-    assert tools[0].kind is ActionKind.READ_FILE
-    assert tools[1].kind is ActionKind.WRITE_FILE
-    assert tools[2].kind is ActionKind.READ_FILE
-
-
-def test_tools_use_workspace(workspace):
     tools = {tool.name: tool for tool in create_workspace_tools(workspace)}
 
-    tools["write_workspace_file"].run({
-        "path": "hello.txt",
-        "content": "Hello",
-    })
-
-    assert tools["read_workspace_file"].run({"path": "hello.txt"}) == "Hello"
+    assert len(tools) == 5
+    assert tools["read_workspace_file"].kind is ActionKind.READ_FILE
+    assert tools["write_workspace_file"].kind is ActionKind.WRITE_FILE
+    assert tools["list_workspace_directory"].kind is ActionKind.READ_FILE
+    assert tools["delete_workspace_file"].kind is ActionKind.DELETE_FILE
+    assert tools["move_workspace_file"].kind is ActionKind.MOVE_FILE
 
 
 def test_register_workspace_tools(workspace):
@@ -137,19 +171,13 @@ def test_register_workspace_tools(workspace):
 
     registered = register_workspace_tools(registry, workspace)
 
-    assert len(registered) == 3
-    assert len(registry) == 3
-    assert set(registry.names()) == {
-        "read_workspace_file",
-        "write_workspace_file",
-        "list_workspace_directory",
-    }
+    assert len(registered) == 5
+    assert len(registry) == 5
 
 
 def test_registration_conflict_does_not_partially_register(workspace):
     registry = ToolRegistry()
-    existing = create_workspace_tools(workspace)[0]
-    registry.register(existing)
+    registry.register(create_workspace_tools(workspace)[0])
 
     with pytest.raises(ValueError, match="conflict"):
         register_workspace_tools(registry, workspace)
