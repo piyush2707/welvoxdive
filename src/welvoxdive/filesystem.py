@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import shutil
 from pathlib import Path
 
 from .actions import ActionKind
@@ -118,6 +119,65 @@ class Workspace:
         path.unlink()
         return f"Deleted {relative_path}."
 
+    @staticmethod
+    def _file_hash(path: Path) -> str:
+        digest = hashlib.sha256()
+
+        with path.open("rb") as file_handle:
+            for chunk in iter(lambda: file_handle.read(64 * 1024), b""):
+                digest.update(chunk)
+
+        return digest.hexdigest()
+
+    def copy_file(self, source: str, destination: str) -> str:
+        source_path = self.resolve(source)
+        destination_path = self.resolve(destination)
+
+        if source_path == destination_path:
+            raise WorkspaceError("Source and destination are identical.")
+
+        if not source_path.exists() or not source_path.is_file():
+            raise WorkspaceError("Source must be an existing regular file.")
+
+        if destination_path.exists():
+            raise WorkspaceError("Destination already exists.")
+
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Recheck paths after creating destination directories.
+        source_path = self.resolve(source)
+        destination_path = self.resolve(destination)
+
+        if not source_path.exists() or not source_path.is_file():
+            raise WorkspaceError("Source file is no longer available.")
+
+        if destination_path.exists():
+            raise WorkspaceError("Destination already exists.")
+
+        try:
+            source_hash = self._file_hash(source_path)
+
+            # Exclusive creation prevents overwriting an existing file.
+            with source_path.open("rb") as source_file:
+                with destination_path.open("xb") as destination_file:
+                    shutil.copyfileobj(source_file, destination_file)
+
+            destination_hash = self._file_hash(destination_path)
+
+            if destination_hash != source_hash:
+                destination_path.unlink(missing_ok=True)
+                raise WorkspaceError("Copied file failed integrity verification.")
+
+        except WorkspaceError:
+            raise
+        except OSError as exc:
+            raise WorkspaceError("Could not copy the workspace file.") from exc
+
+        return (
+            f"Copied {source} to {destination} "
+            f"(sha256:{source_hash})."
+        )
+
     def move_file(self, source: str, destination: str) -> str:
         source_path = self.resolve(source)
         destination_path = self.resolve(destination)
@@ -133,7 +193,6 @@ class Workspace:
 
         destination_path.parent.mkdir(parents=True, exist_ok=True)
 
-        # Recheck both paths after creating destination directories.
         source_path = self.resolve(source)
         destination_path = self.resolve(destination)
 
@@ -143,19 +202,11 @@ class Workspace:
         if destination_path.exists():
             raise WorkspaceError("Destination already exists.")
 
-        # Calculate the source file's SHA-256 before moving it.
-        digest = hashlib.sha256()
-
         try:
-            with source_path.open("rb") as file_handle:
-                for chunk in iter(lambda: file_handle.read(64 * 1024), b""):
-                    digest.update(chunk)
+            source_hash = self._file_hash(source_path)
+            source_path.rename(destination_path)
         except OSError as exc:
-            raise WorkspaceError("Could not calculate source file hash.") from exc
-
-        source_hash = digest.hexdigest()
-
-        source_path.rename(destination_path)
+            raise WorkspaceError("Could not move the workspace file.") from exc
 
         return (
             f"Moved {source} to {destination} "
@@ -214,6 +265,23 @@ def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
                 "type": "object",
                 "properties": {"path": {"type": "string"}},
                 "required": ["path"],
+            },
+        ),
+        Tool(
+            name="copy_workspace_file",
+            description="Copy a regular file inside the workspace. Requires approval.",
+            kind=ActionKind.COPY_FILE,
+            run=lambda p: workspace.copy_file(
+                p.get("source", ""),
+                p.get("destination", ""),
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "source": {"type": "string"},
+                    "destination": {"type": "string"},
+                },
+                "required": ["source", "destination"],
             },
         ),
         Tool(
