@@ -1,8 +1,8 @@
+
 """Actions the agent can propose.
 
 An Action only describes something the agent wants to do. Creating one does
-nothing by itself. Every action must be checked by the permission layer
-(see permissions.py) before anything runs.
+nothing by itself. Every action must be checked by the permission layer.
 """
 
 from __future__ import annotations
@@ -20,8 +20,10 @@ class ActionKind(str, Enum):
     OPEN_APP = "open_app"
     CLICK = "click"
     TYPE_TEXT = "type_text"
-    # Sensitive: these always ask the user first (see docs/PERMISSIONS.md)
+
+    # Sensitive: these always ask the user first.
     WRITE_FILE = "write_file"
+    COPY_FILE = "copy_file"
     MOVE_FILE = "move_file"
     DELETE_FILE = "delete_file"
     SEND_MESSAGE = "send_message"
@@ -36,6 +38,7 @@ class ActionKind(str, Enum):
 SENSITIVE_KINDS = frozenset(
     {
         ActionKind.WRITE_FILE,
+        ActionKind.COPY_FILE,
         ActionKind.MOVE_FILE,
         ActionKind.DELETE_FILE,
         ActionKind.SEND_MESSAGE,
@@ -53,14 +56,12 @@ SENSITIVE_KINDS = frozenset(
 class Action:
     """One thing the agent wants to do.
 
-    from_untrusted_content must be True when the idea for this action came from
-    text found in a webpage, file, email or image rather than from the user.
-    Such actions are never allowed (see docs/PERMISSIONS.md).
+    from_untrusted_content must be True when the idea for this action came
+    from text found in a webpage, file, email or image rather than from
+    the user.
 
-    after_untrusted_content is set by the engine when the task has already read
-    outside content (files, pages or screen text). The permission layer then
-    asks before acting, even at the trusted level, because that content could
-    be trying to steer the agent.
+    after_untrusted_content is set by the engine when the task has already
+    read outside content. The permission layer then asks before acting.
     """
 
     kind: ActionKind
