@@ -1,3 +1,4 @@
+
 """AI provider interface and implementations."""
 
 from .base import (
@@ -10,10 +11,16 @@ from .base import (
     ToolCall,
 )
 from .mock import MockCall, MockProvider
-from .openai_compatible import OpenAICompatibleProvider, build_messages, parse_reply
+from .openai_compatible import (
+    OpenAICompatibleProvider,
+    build_messages,
+    parse_reply,
+)
+from .local import LocalModelProvider
 
 __all__ = [
     "FinalAnswer",
+    "LocalModelProvider",
     "MockCall",
     "MockProvider",
     "OpenAICompatibleProvider",
