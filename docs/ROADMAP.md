@@ -25,9 +25,10 @@ Done when: someone new can understand what WelvoxDive is, what exists and how to
 - [x] Protection against outside content
 - [x] Automated tests on every commit
 - [x] Required-tool verification using recorded tool outcomes
-- [x] Expected-output verification using configured output evidence
+- [x] Expected-output verification using recorded output
+- [x] Independent evidence verification interface
+- [ ] Connect independent inspectors to real filesystem and screen state
 - [ ] Try the provider with a real model, cloud and local
-- [ ] Verify actual results independently of tool-reported output
 - [ ] Error recovery beyond reporting the failure
 - [ ] A second provider adapter
 - [ ] Saved and viewable action log
