@@ -1,3 +1,4 @@
+
 """Independent verification of final workspace state after mutations."""
 
 from __future__ import annotations
@@ -11,19 +12,15 @@ from .providers.base import StepOutcome, StepRecord
 from .verification import VerificationResult
 
 
-_MOVE_HASH = re.compile(r"\(sha256:([0-9a-f]{64})\)\.$")
+_HASH_PATTERN = re.compile(r"\(sha256:([0-9a-f]{64})\)\.$")
 
 
 class WorkspaceVerifier:
-    """Verify the final disk state after a sequence of workspace mutations.
-
-    Successful writes establish expected content hashes. Moves carry forward
-    the source hash reported by the workspace move operation. Deletes establish
-    expected absence. Later operations update earlier expectations.
-    """
+    """Verify final disk state after workspace mutations."""
 
     MUTATION_TOOLS = frozenset({
         "write_workspace_file",
+        "copy_workspace_file",
         "move_workspace_file",
         "delete_workspace_file",
     })
@@ -41,7 +38,6 @@ class WorkspaceVerifier:
         del goal
 
         required: list[str] = []
-        completed: list[str] = []
         failed: list[str] = []
         expected: dict[str, str | None] = {}
 
@@ -63,7 +59,6 @@ class WorkspaceVerifier:
             except (OSError, ValueError, TypeError, WorkspaceError):
                 failed.append(label)
 
-        # Verify each affected path once, using its final expected state.
         for path_value, expected_hash in expected.items():
             try:
                 path = self.workspace.resolve(path_value)
@@ -81,6 +76,11 @@ class WorkspaceVerifier:
             if not valid:
                 failed.append(f"final-state:{path_value}")
 
+        completed = [
+            label for label in required
+            if label not in failed
+        ]
+
         verified = not failed
 
         if verified:
@@ -95,13 +95,6 @@ class WorkspaceVerifier:
                 + ", ".join(failed)
                 + "."
             )
-
-        # Each completed operation is accounted for if its expected state
-        # could be recorded. Final-state failures are reported separately.
-        completed = [
-            label for label in required
-            if label not in failed
-        ]
 
         return VerificationResult(
             verified=verified,
@@ -145,31 +138,37 @@ class WorkspaceVerifier:
             expected[path_value] = None
             return
 
-        if name == "move_workspace_file":
-            source_value = params.get("source")
-            destination_value = params.get("destination")
+        if name in {"copy_workspace_file", "move_workspace_file"}:
+            source = params.get("source")
+            destination = params.get("destination")
 
-            if not isinstance(source_value, str):
-                raise ValueError("Invalid move source.")
-            if not isinstance(destination_value, str):
-                raise ValueError("Invalid move destination.")
+            if not isinstance(source, str):
+                raise ValueError("Invalid source path.")
+            if not isinstance(destination, str):
+                raise ValueError("Invalid destination path.")
 
-            self.workspace.resolve(source_value)
-            self.workspace.resolve(destination_value)
+            self.workspace.resolve(source)
+            self.workspace.resolve(destination)
 
-            match = _MOVE_HASH.search(step.output)
+            match = _HASH_PATTERN.search(step.output)
+
             if match is None:
-                raise ValueError("Move result did not include a content hash.")
+                raise ValueError("Operation result did not include a content hash.")
 
-            source_hash = expected.get(source_value)
+            actual_hash = match.group(1)
+            previous_hash = expected.get(source)
 
-            # If the source was not written earlier in this run, the move
-            # operation's recorded digest becomes the expected destination hash.
-            if source_hash is not None and source_hash != match.group(1):
-                raise ValueError("Move content hash does not match prior state.")
+            if previous_hash is not None and previous_hash != actual_hash:
+                raise ValueError("Operation hash does not match expected source.")
 
-            expected[source_value] = None
-            expected[destination_value] = match.group(1)
+            expected[destination] = actual_hash
+
+            if name == "move_workspace_file":
+                expected[source] = None
+            elif source not in expected:
+                # A copy must preserve the original source.
+                expected[source] = actual_hash
+
             return
 
         raise ValueError("Unsupported workspace mutation.")
