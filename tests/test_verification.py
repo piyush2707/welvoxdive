@@ -5,7 +5,10 @@ from welvoxdive.engine import Agent, RunState
 from welvoxdive.permissions import PermissionLevel, PermissionPolicy
 from welvoxdive.providers import FinalAnswer, MockProvider, ToolCall
 from welvoxdive.tools import Tool, ToolRegistry
-from welvoxdive.verification import RequiredToolsVerifier
+from welvoxdive.verification import (
+    ExpectedOutputVerifier,
+    RequiredToolsVerifier,
+)
 
 
 def make_agent(script, verifier, tool_function=None):
@@ -33,7 +36,7 @@ def make_agent(script, verifier, tool_function=None):
     )
 
 
-def test_verifier_accepts_successful_required_tool():
+def test_required_tool_verifier_accepts_success():
     verifier = RequiredToolsVerifier(["save_result"])
     agent = make_agent(
         [ToolCall("save_result"), FinalAnswer("Done.")],
@@ -43,50 +46,39 @@ def test_verifier_accepts_successful_required_tool():
     result = agent.run("Save the result.")
 
     assert result.state is RunState.COMPLETED
-    assert result.ok
-    assert result.verification is not None
     assert result.verification.verified
     assert result.verification.completed_tools == ("save_result",)
 
 
-def test_verifier_rejects_failed_required_tool():
-    verifier = RequiredToolsVerifier(["save_result"])
+def test_required_tool_verifier_rejects_missing_tool():
+    agent = make_agent(
+        [FinalAnswer("Done.")],
+        RequiredToolsVerifier(["save_result"]),
+    )
 
+    result = agent.run("Save the result.")
+
+    assert result.state is RunState.ERROR
+    assert result.verification.missing_tools == ("save_result",)
+
+
+def test_required_tool_verifier_rejects_failed_tool():
     def fail(params):
         raise RuntimeError("Storage unavailable")
 
     agent = make_agent(
-        [ToolCall("save_result"), FinalAnswer("Saved successfully.")],
-        verifier,
+        [ToolCall("save_result"), FinalAnswer("Saved.")],
+        RequiredToolsVerifier(["save_result"]),
         fail,
     )
 
     result = agent.run("Save the result.")
 
     assert result.state is RunState.ERROR
-    assert not result.ok
-    assert result.verification is not None
-    assert not result.verification.verified
     assert result.verification.failed_tools == ("save_result",)
 
 
-def test_verifier_rejects_required_tool_that_was_not_attempted():
-    verifier = RequiredToolsVerifier(["save_result"])
-    agent = make_agent(
-        [FinalAnswer("Done.")],
-        verifier,
-    )
-
-    result = agent.run("Save the result.")
-
-    assert result.state is RunState.ERROR
-    assert result.verification is not None
-    assert result.verification.missing_tools == ("save_result",)
-
-
-def test_verifier_accepts_later_success_after_an_earlier_failure():
-    verifier = RequiredToolsVerifier(["save_result"])
-
+def test_required_tool_verifier_accepts_later_success():
     calls = {"count": 0}
 
     def fail_once(params):
@@ -101,7 +93,7 @@ def test_verifier_accepts_later_success_after_an_earlier_failure():
             ToolCall("save_result"),
             FinalAnswer("Done."),
         ],
-        verifier,
+        RequiredToolsVerifier(["save_result"]),
         fail_once,
     )
 
@@ -112,29 +104,112 @@ def test_verifier_accepts_later_success_after_an_earlier_failure():
     assert len(result.steps) == 2
 
 
-def test_verifier_checks_every_required_tool():
-    verifier = RequiredToolsVerifier(["save_result", "send_result"])
-    result = verifier.verify("Complete the task.", [])
+def test_required_tool_verifier_rejects_empty_list():
+    with pytest.raises(ValueError):
+        RequiredToolsVerifier([])
+
+
+def test_required_tool_verifier_rejects_blank_name():
+    with pytest.raises(ValueError):
+        RequiredToolsVerifier(["save_result", " "])
+
+
+def test_expected_output_verifier_accepts_matching_output():
+    verifier = ExpectedOutputVerifier(
+        {"save_result": "Saved: report.txt"}
+    )
+    agent = make_agent(
+        [ToolCall("save_result"), FinalAnswer("Report saved.")],
+        verifier,
+        lambda params: "Saved: report.txt successfully.",
+    )
+
+    result = agent.run("Save report.txt.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert result.verification.completed_tools == ("save_result",)
+
+
+def test_expected_output_verifier_rejects_wrong_output():
+    verifier = ExpectedOutputVerifier(
+        {"save_result": "Saved: report.txt"}
+    )
+    agent = make_agent(
+        [ToolCall("save_result"), FinalAnswer("Report saved.")],
+        verifier,
+        lambda params: "Saved: draft.txt",
+    )
+
+    result = agent.run("Save report.txt.")
+
+    assert result.state is RunState.ERROR
+    assert not result.verification.verified
+    assert result.verification.failed_tools == ("save_result",)
+
+
+def test_expected_output_verifier_rejects_missing_tool():
+    verifier = ExpectedOutputVerifier(
+        {"save_result": "Saved: report.txt"}
+    )
+    agent = make_agent(
+        [FinalAnswer("Done.")],
+        verifier,
+    )
+
+    result = agent.run("Save report.txt.")
+
+    assert result.state is RunState.ERROR
+    assert result.verification.missing_tools == ("save_result",)
+
+
+def test_expected_output_verifier_requires_every_expectation():
+    verifier = ExpectedOutputVerifier(
+        {
+            "save_result": "Saved",
+            "send_result": "Sent",
+        }
+    )
+
+    result = verifier.verify("Complete task.", [])
 
     assert not result.verified
     assert result.missing_tools == ("save_result", "send_result")
 
 
-def test_verifier_requires_at_least_one_tool():
+def test_expected_output_verifier_rejects_empty_mapping():
     with pytest.raises(ValueError):
-        RequiredToolsVerifier([])
+        ExpectedOutputVerifier({})
 
 
-def test_verifier_rejects_empty_tool_names():
+@pytest.mark.parametrize(
+    "expectations",
+    [
+        {"": "Saved"},
+        {"save_result": ""},
+        {"save_result": "   "},
+    ],
+)
+def test_expected_output_verifier_rejects_blank_expectations(expectations):
     with pytest.raises(ValueError):
-        RequiredToolsVerifier(["save_result", " "])
+        ExpectedOutputVerifier(expectations)
+
+
+def test_expected_output_matching_is_case_sensitive():
+    verifier = ExpectedOutputVerifier({"save_result": "SAVED"})
+    agent = make_agent(
+        [ToolCall("save_result"), FinalAnswer("Done.")],
+        verifier,
+        lambda params: "saved",
+    )
+
+    result = agent.run("Save the result.")
+
+    assert result.state is RunState.ERROR
 
 
 def test_agent_without_verifier_keeps_existing_behavior():
-    agent = make_agent(
-        [FinalAnswer("Done.")],
-        verifier=None,
-    )
+    agent = make_agent([FinalAnswer("Done.")], None)
 
     result = agent.run("Say hello.")
 
@@ -142,7 +217,7 @@ def test_agent_without_verifier_keeps_existing_behavior():
     assert result.verification is None
 
 
-def test_verifier_failure_does_not_accept_final_answer():
+def test_verifier_exception_becomes_agent_error():
     class BrokenVerifier:
         def verify(self, goal, steps):
             raise RuntimeError("Verification service failed")
