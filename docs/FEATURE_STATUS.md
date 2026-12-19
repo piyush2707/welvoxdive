@@ -1,4 +1,3 @@
-
 # Feature Status
 
 This page is the single source of truth for what WelvoxDive can and
@@ -7,8 +6,8 @@ on it.
 
 ## Status labels
 
-- **Implemented**: built and tested
-- **Experimental**: built, but lightly tested or not verified in real use
+- **Implemented**: built and covered by automated tests
+- **Experimental**: built, but real-world testing is incomplete
 - **Planned**: designed, not built
 
 The agent core has automated tests using a scripted mock provider
@@ -22,7 +21,7 @@ verified.
 | Architecture and permissions docs | Implemented | |
 | Project website | Implemented | |
 | Interactive popup demo | Implemented | Website simulation only. It doesn't control anything. |
-| Automated tests | Implemented | Test suite is configured for Python 3.10 and 3.12. |
+| Automated tests | Implemented | CI tests Python 3.10 and 3.12. |
 
 ## Agent core
 
@@ -33,7 +32,8 @@ verified.
 | Tool execution through permission checks | Implemented | Test tools only; no real computer tools yet |
 | Step results sent back to model | Implemented | |
 | Planning with a real AI model | Experimental | Fake-server tested; real-model testing pending |
-| Task verification | Planned | |
+| Required-tool verification | Experimental | Checks recorded successful tool outcomes; not independent inspection of real-world state |
+| Task verification against actual results | Planned | |
 | Error recovery beyond reporting failure | Planned | |
 | Multi-model routing | Planned | |
 
