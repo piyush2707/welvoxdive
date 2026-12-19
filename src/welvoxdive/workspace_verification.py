@@ -1,4 +1,3 @@
-
 """Independent verification of final workspace state after mutations."""
 
 from __future__ import annotations
@@ -40,7 +39,7 @@ class WorkspaceVerifier:
 
         required: list[str] = []
         failed: list[str] = []
-        expected: dict[str, str | None] = {}
+        expected_files: dict[str, str | None] = {}
         expected_directories: set[str] = set()
 
         for index, step in enumerate(steps, start=1):
@@ -59,14 +58,13 @@ class WorkspaceVerifier:
             try:
                 self._record_expected_state(
                     step,
-                    expected,
+                    expected_files,
                     expected_directories,
                 )
             except (OSError, ValueError, TypeError, WorkspaceError):
                 failed.append(label)
 
-        # Verify final file states.
-        for path_value, expected_hash in expected.items():
+        for path_value, expected_hash in expected_files.items():
             try:
                 path = self.workspace.resolve(path_value)
 
@@ -83,7 +81,6 @@ class WorkspaceVerifier:
             if not valid:
                 failed.append(f"final-state:{path_value}")
 
-        # Verify directories independently.
         for path_value in expected_directories:
             try:
                 path = self.workspace.resolve(path_value)
@@ -126,7 +123,7 @@ class WorkspaceVerifier:
     def _record_expected_state(
         self,
         step: StepRecord,
-        expected: dict[str, str | None],
+        expected_files: dict[str, str | None],
         expected_directories: set[str],
     ) -> None:
         name = step.call.tool
@@ -152,7 +149,7 @@ class WorkspaceVerifier:
                 raise ValueError("Invalid write content.")
 
             self.workspace.resolve(path_value)
-            expected[path_value] = hashlib.sha256(
+            expected_files[path_value] = hashlib.sha256(
                 content.encode("utf-8")
             ).hexdigest()
             return
@@ -164,7 +161,7 @@ class WorkspaceVerifier:
                 raise ValueError("Invalid delete path.")
 
             self.workspace.resolve(path_value)
-            expected[path_value] = None
+            expected_files[path_value] = None
             return
 
         if name in {"copy_workspace_file", "move_workspace_file"}:
@@ -185,17 +182,17 @@ class WorkspaceVerifier:
                 raise ValueError("Operation result did not include a content hash.")
 
             actual_hash = match.group(1)
-            previous_hash = expected.get(source)
+            previous_hash = expected_files.get(source)
 
             if previous_hash is not None and previous_hash != actual_hash:
                 raise ValueError("Operation hash does not match expected source.")
 
-            expected[destination] = actual_hash
+            expected_files[destination] = actual_hash
 
             if name == "move_workspace_file":
-                expected[source] = None
-            elif source not in expected:
-                expected[source] = actual_hash
+                expected_files[source] = None
+            elif source not in expected_files:
+                expected_files[source] = actual_hash
 
             return
 
