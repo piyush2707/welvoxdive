@@ -1,3 +1,4 @@
+
 import pytest
 
 from welvoxdive.actions import ActionKind
@@ -128,6 +129,7 @@ def test_move_file(workspace):
     result = workspace.move_file("old.txt", "folder/new.txt")
 
     assert "Moved" in result
+    assert "sha256:" in result
     assert not (workspace.root / "old.txt").exists()
     assert workspace.read_text("folder/new.txt") == "move me"
 
@@ -155,14 +157,56 @@ def test_move_rejects_same_path(workspace):
         workspace.move_file("same.txt", "same.txt")
 
 
+def test_copy_file_preserves_source(workspace):
+    (workspace.root / "original.txt").write_text("copy me")
+
+    result = workspace.copy_file("original.txt", "backup/copy.txt")
+
+    assert "Copied" in result
+    assert "sha256:" in result
+    assert workspace.read_text("original.txt") == "copy me"
+    assert workspace.read_text("backup/copy.txt") == "copy me"
+
+
+def test_copy_rejects_existing_destination(workspace):
+    (workspace.root / "source.txt").write_text("source")
+    (workspace.root / "target.txt").write_text("target")
+
+    with pytest.raises(WorkspaceError):
+        workspace.copy_file("source.txt", "target.txt")
+
+    assert workspace.read_text("source.txt") == "source"
+    assert workspace.read_text("target.txt") == "target"
+
+
+def test_copy_rejects_missing_source(workspace):
+    with pytest.raises(WorkspaceError):
+        workspace.copy_file("missing.txt", "copy.txt")
+
+
+def test_copy_rejects_same_path(workspace):
+    (workspace.root / "same.txt").write_text("content")
+
+    with pytest.raises(WorkspaceError):
+        workspace.copy_file("same.txt", "same.txt")
+
+
+def test_copy_rejects_unsafe_destination(workspace):
+    (workspace.root / "source.txt").write_text("content")
+
+    with pytest.raises(WorkspaceError):
+        workspace.copy_file("source.txt", "../outside.txt")
+
+
 def test_tools_have_expected_action_kinds(workspace):
     tools = {tool.name: tool for tool in create_workspace_tools(workspace)}
 
-    assert len(tools) == 5
+    assert len(tools) == 6
     assert tools["read_workspace_file"].kind is ActionKind.READ_FILE
     assert tools["write_workspace_file"].kind is ActionKind.WRITE_FILE
     assert tools["list_workspace_directory"].kind is ActionKind.READ_FILE
     assert tools["delete_workspace_file"].kind is ActionKind.DELETE_FILE
+    assert tools["copy_workspace_file"].kind is ActionKind.COPY_FILE
     assert tools["move_workspace_file"].kind is ActionKind.MOVE_FILE
 
 
@@ -171,8 +215,8 @@ def test_register_workspace_tools(workspace):
 
     registered = register_workspace_tools(registry, workspace)
 
-    assert len(registered) == 5
-    assert len(registry) == 5
+    assert len(registered) == 6
+    assert len(registry) == 6
 
 
 def test_registration_conflict_does_not_partially_register(workspace):
