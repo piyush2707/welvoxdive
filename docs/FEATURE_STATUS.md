@@ -32,8 +32,9 @@ verified.
 | Tool execution through permission checks | Implemented | Test tools only; no real computer tools yet |
 | Step results sent back to model | Implemented | |
 | Planning with a real AI model | Experimental | Fake-server tested; real-model testing pending |
-| Required-tool verification | Experimental | Checks recorded successful tool outcomes; not independent inspection of real-world state |
-| Task verification against actual results | Planned | |
+| Required-tool verification | Experimental | Checks recorded successful tool outcomes |
+| Expected-output verification | Experimental | Checks whether recorded tool output contains configured evidence text |
+| Independent verification of real-world state | Planned | |
 | Error recovery beyond reporting failure | Planned | |
 | Multi-model routing | Planned | |
 
@@ -95,6 +96,13 @@ verified.
 | Windows support | Planned | No platform adapter yet |
 | macOS support | Planned | |
 | Linux support | Planned | |
+
+## Verification limitation
+
+The current verifiers inspect the tool outcomes and text returned by tools.
+A tool can report success without proving that the intended external state
+actually changed. Independent checks, such as reading a saved file back or
+inspecting a resulting screen state, are still planned.
 
 ## How this file is updated
 
