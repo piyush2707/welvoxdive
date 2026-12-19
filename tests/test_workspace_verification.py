@@ -1,4 +1,3 @@
-
 from welvoxdive.engine import Agent, RunState
 from welvoxdive.filesystem import Workspace, register_workspace_tools
 from welvoxdive.permissions import PermissionLevel, PermissionPolicy
@@ -57,7 +56,6 @@ def test_write_fails_verification_if_content_differs(tmp_path):
         approve=lambda action: True,
     )
 
-    # Simulate a tool that reports success but writes different content.
     original = workspace.write_text
 
     def incorrect_write(path, content):
@@ -97,24 +95,13 @@ def test_delete_fails_if_file_remains(tmp_path):
     workspace = Workspace(tmp_path)
     (tmp_path / "keep.txt").write_text("keep me")
 
-    agent = build_agent(
-        workspace,
-        [
-            ToolCall("delete_workspace_file", {"path": "keep.txt"}),
-            FinalAnswer("Deleted."),
-        ],
-        approve=lambda action: True,
-    )
-
-    # Simulate a tool that claims deletion without changing the file.
     from welvoxdive.filesystem import create_workspace_tools
+    from welvoxdive.tools import Tool
 
     registry = ToolRegistry()
-    tools = create_workspace_tools(workspace)
 
-    for tool in tools:
+    for tool in create_workspace_tools(workspace):
         if tool.name == "delete_workspace_file":
-            from welvoxdive.tools import Tool
             registry.register(Tool(
                 name=tool.name,
                 description=tool.description,
@@ -206,6 +193,7 @@ def test_read_only_task_needs_no_mutation_verification(tmp_path):
     assert result.state is RunState.COMPLETED
     assert result.verification.verified
     assert result.verification.required_tools == ()
+
 
 def test_write_then_move_is_verified_as_one_sequence(tmp_path):
     workspace = Workspace(tmp_path)
@@ -378,18 +366,18 @@ def test_directory_creation_is_verified_from_disk(tmp_path):
         [
             ToolCall(
                 "create_workspace_directory",
-                {"path": "projects/demo"},
+                {"path": "projects/new-project"},
             ),
             FinalAnswer("Directory created."),
         ],
         approve=lambda action: True,
     )
 
-    result = agent.run("Create projects/demo.")
+    result = agent.run("Create the project directory.")
 
     assert result.state is RunState.COMPLETED
     assert result.verification.verified
-    assert (tmp_path / "projects" / "demo").is_dir()
+    assert (tmp_path / "projects" / "new-project").is_dir()
 
 
 def test_directory_creation_fails_verification_if_missing(tmp_path):
@@ -402,15 +390,13 @@ def test_directory_creation_fails_verification_if_missing(tmp_path):
 
     for tool in create_workspace_tools(workspace):
         if tool.name == "create_workspace_directory":
-            registry.register(
-                Tool(
-                    name=tool.name,
-                    description=tool.description,
-                    kind=tool.kind,
-                    run=lambda params: "Directory created.",
-                    parameters=tool.parameters,
-                )
-            )
+            registry.register(Tool(
+                name=tool.name,
+                description=tool.description,
+                kind=tool.kind,
+                run=lambda params: "Directory created successfully",
+                parameters=tool.parameters,
+            ))
         else:
             registry.register(tool)
 
@@ -418,7 +404,7 @@ def test_directory_creation_fails_verification_if_missing(tmp_path):
         MockProvider([
             ToolCall(
                 "create_workspace_directory",
-                {"path": "projects/demo"},
+                {"path": "projects/new-project"},
             ),
             FinalAnswer("Directory created."),
         ]),
@@ -428,10 +414,10 @@ def test_directory_creation_fails_verification_if_missing(tmp_path):
         verifier=WorkspaceVerifier(workspace),
     )
 
-    result = agent.run("Create projects/demo.")
+    result = agent.run("Create the project directory.")
 
     assert result.state is RunState.ERROR
     assert not result.verification.verified
-    assert "final-directory:projects/demo" in result.verification.failed_tools
-
-
+    assert "final-directory:projects/new-project" in (
+        result.verification.failed_tools
+    )
