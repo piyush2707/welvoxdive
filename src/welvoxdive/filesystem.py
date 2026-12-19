@@ -1,7 +1,9 @@
+
 """Workspace-confined filesystem tools for WelvoxDive."""
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
 
 from .actions import ActionKind
@@ -141,8 +143,24 @@ class Workspace:
         if destination_path.exists():
             raise WorkspaceError("Destination already exists.")
 
+        # Calculate the source file's SHA-256 before moving it.
+        digest = hashlib.sha256()
+
+        try:
+            with source_path.open("rb") as file_handle:
+                for chunk in iter(lambda: file_handle.read(64 * 1024), b""):
+                    digest.update(chunk)
+        except OSError as exc:
+            raise WorkspaceError("Could not calculate source file hash.") from exc
+
+        source_hash = digest.hexdigest()
+
         source_path.rename(destination_path)
-        return f"Moved {source} to {destination}."
+
+        return (
+            f"Moved {source} to {destination} "
+            f"(sha256:{source_hash})."
+        )
 
 
 def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
