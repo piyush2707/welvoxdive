@@ -1,4 +1,3 @@
-
 import pytest
 
 from welvoxdive.actions import ActionKind
@@ -198,42 +197,11 @@ def test_copy_rejects_unsafe_destination(workspace):
         workspace.copy_file("source.txt", "../outside.txt")
 
 
-def test_tools_have_expected_action_kinds(workspace):
-    tools = {tool.name: tool for tool in create_workspace_tools(workspace)}
-
-    assert len(tools) == 6
-    assert tools["read_workspace_file"].kind is ActionKind.READ_FILE
-    assert tools["write_workspace_file"].kind is ActionKind.WRITE_FILE
-    assert tools["list_workspace_directory"].kind is ActionKind.READ_FILE
-    assert tools["delete_workspace_file"].kind is ActionKind.DELETE_FILE
-    assert tools["copy_workspace_file"].kind is ActionKind.COPY_FILE
-    assert tools["move_workspace_file"].kind is ActionKind.MOVE_FILE
-
-
-def test_register_workspace_tools(workspace):
-    registry = ToolRegistry()
-
-    registered = register_workspace_tools(registry, workspace)
-
-    assert len(registered) == 6
-    assert len(registry) == 6
-
-
-def test_registration_conflict_does_not_partially_register(workspace):
-    registry = ToolRegistry()
-    registry.register(create_workspace_tools(workspace)[0])
-
-    with pytest.raises(ValueError, match="conflict"):
-        register_workspace_tools(registry, workspace)
-
-    assert registry.names() == ("read_workspace_file",)
-
-
 def test_create_directory(workspace):
-    result = workspace.create_directory("projects/demo")
+    result = workspace.create_directory("projects/new-project")
 
     assert "Created directory" in result
-    assert (workspace.root / "projects" / "demo").is_dir()
+    assert (workspace.root / "projects" / "new-project").is_dir()
 
 
 def test_create_directory_rejects_existing_directory(workspace):
@@ -244,7 +212,7 @@ def test_create_directory_rejects_existing_directory(workspace):
 
 
 def test_create_directory_rejects_existing_file(workspace):
-    (workspace.root / "existing.txt").write_text("hello")
+    (workspace.root / "existing.txt").write_text("content")
 
     with pytest.raises(WorkspaceError):
         workspace.create_directory("existing.txt")
@@ -255,14 +223,33 @@ def test_create_directory_rejects_unsafe_path(workspace):
         workspace.create_directory("../outside")
 
 
-def test_directory_tool_uses_write_permission(workspace):
-    tools = {
-        tool.name: tool
-        for tool in create_workspace_tools(workspace)
-    }
+def test_tools_have_expected_action_kinds(workspace):
+    tools = {tool.name: tool for tool in create_workspace_tools(workspace)}
 
-    assert (
-        tools["create_workspace_directory"].kind
-        is ActionKind.WRITE_FILE
-    )
+    assert len(tools) == 7
+    assert tools["read_workspace_file"].kind is ActionKind.READ_FILE
+    assert tools["write_workspace_file"].kind is ActionKind.WRITE_FILE
+    assert tools["list_workspace_directory"].kind is ActionKind.READ_FILE
+    assert tools["create_workspace_directory"].kind is ActionKind.WRITE_FILE
+    assert tools["delete_workspace_file"].kind is ActionKind.DELETE_FILE
+    assert tools["copy_workspace_file"].kind is ActionKind.COPY_FILE
+    assert tools["move_workspace_file"].kind is ActionKind.MOVE_FILE
 
+
+def test_register_workspace_tools(workspace):
+    registry = ToolRegistry()
+
+    registered = register_workspace_tools(registry, workspace)
+
+    assert len(registered) == 7
+    assert len(registry) == 7
+
+
+def test_registration_conflict_does_not_partially_register(workspace):
+    registry = ToolRegistry()
+    registry.register(create_workspace_tools(workspace)[0])
+
+    with pytest.raises(ValueError, match="conflict"):
+        register_workspace_tools(registry, workspace)
+
+    assert registry.names() == ("read_workspace_file",)
