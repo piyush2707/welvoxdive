@@ -1,4 +1,4 @@
-"""Run workspace file operations through the WelvoxDive agent engine."""
+"""Demonstrate workspace operations through the WelvoxDive agent."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -20,32 +20,39 @@ def main() -> None:
         provider = MockProvider([
             ToolCall(
                 "write_workspace_file",
+                {"path": "demo/hello.txt", "content": "Hello WelvoxDive!"},
+                reason="Create the demo file",
+            ),
+            ToolCall(
+                "move_workspace_file",
                 {
-                    "path": "demo/hello.txt",
-                    "content": "Hello from WelvoxDive!",
+                    "source": "demo/hello.txt",
+                    "destination": "demo/renamed.txt",
                 },
-                reason="Create a demo file",
+                reason="Rename the demo file",
             ),
             ToolCall(
                 "read_workspace_file",
-                {"path": "demo/hello.txt"},
-                reason="Read the demo file",
+                {"path": "demo/renamed.txt"},
+                reason="Verify the renamed file",
             ),
-            FinalAnswer("Workspace demonstration completed."),
+            FinalAnswer("Workspace demo completed."),
         ])
 
         policy = PermissionPolicy(PermissionLevel.TRUSTED)
+
+        def approve(action):
+            print(f"\nApproval requested: {action.description}")
+            return True
 
         agent = Agent(
             provider,
             registry,
             policy,
-            approve=lambda action: (
-                print(f"Approval requested: {action.description}") or True
-            ),
+            approve=approve,
         )
 
-        result = agent.run("Create and read demo/hello.txt")
+        result = agent.run("Create, rename and read a demo file")
 
         print("\nResult:", result.message)
         print("State:", result.state.value)
