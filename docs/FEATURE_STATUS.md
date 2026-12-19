@@ -1,14 +1,19 @@
+
 # Feature Status
 
-This page is the single source of truth for what WelvoxDive can and can't do today. If a feature isn't marked Implemented, don't count on it.
+This page is the single source of truth for what WelvoxDive can and
+can't do today. If a feature isn't marked Implemented, don't count
+on it.
 
 ## Status labels
 
-- **Implemented**: built, tested and working
-- **Experimental**: built, but lightly tested or untried in the real world
+- **Implemented**: built and tested
+- **Experimental**: built, but lightly tested or not verified in real use
 - **Planned**: designed, not built
 
-The agent core is tested with a scripted fake model and a fake local AI server. It hasn't been run with a real model or on a real computer yet.
+The agent core has automated tests using a scripted mock provider
+and a fake local AI server. Real-model execution has not yet been
+verified.
 
 ## Project foundation
 
@@ -16,20 +21,20 @@ The agent core is tested with a scripted fake model and a fake local AI server. 
 |---|---|---|
 | Architecture and permissions docs | Implemented | |
 | Project website | Implemented | |
-| Interactive popup demo | Implemented | Website only, a simulation. It doesn't control anything. |
-| Automated tests on every commit | Implemented | Python 3.10 and 3.12 |
+| Interactive popup demo | Implemented | Website simulation only. It doesn't control anything. |
+| Automated tests | Implemented | Test suite is configured for Python 3.10 and 3.12. |
 
 ## Agent core
 
 | Feature | Status | Notes |
 |---|---|---|
-| Agent loop (ask model, check permissions, ask user, run tool) | Implemented | Tested with a scripted model |
-| Step limit and stop | Implemented | In the engine. There's no stop button in a UI yet. |
-| Tool execution through permission checks | Implemented | Test tools only. No real computer tools yet. |
-| Step results sent back to the model | Implemented | |
-| Planning with a real AI model | Experimental | Works against a fake server only |
+| Agent loop | Implemented | Model, permission checks, approval and tool execution |
+| Step limit and stop | Implemented | Engine logic; no UI stop button yet |
+| Tool execution through permission checks | Implemented | Test tools only; no real computer tools yet |
+| Step results sent back to model | Implemented | |
+| Planning with a real AI model | Experimental | Fake-server tested; real-model testing pending |
 | Task verification | Planned | |
-| Error recovery beyond reporting the failure | Planned | |
+| Error recovery beyond reporting failure | Planned | |
 | Multi-model routing | Planned | |
 
 ## AI providers
@@ -37,19 +42,22 @@ The agent core is tested with a scripted fake model and a fake local AI server. 
 | Feature | Status | Notes |
 |---|---|---|
 | Scripted mock provider | Implemented | For tests and demos |
-| OpenAI-compatible provider | Experimental | Tested against a fake local server, not a real model |
-| Local models | Experimental | Same adapter, needs a local server such as Ollama. Not tried yet. |
-| Safe key handling | Implemented | Env variable, never logged, never over plain http to a remote host |
-| Other provider adapters | Planned | |
-| API keys in the OS keychain | Planned | |
+| OpenAI-compatible provider | Experimental | Fake-server tested; real service testing pending |
+| Local model provider | Experimental | Loopback-only adapter for OpenAI-compatible local servers |
+| Ollama endpoint helper | Experimental | Uses the OpenAI-compatible API endpoint |
+| LM Studio endpoint helper | Experimental | Uses the OpenAI-compatible API endpoint |
+| Local API-key handling | Implemented | Local provider sends no API key |
+| Remote API-key transport protection | Implemented | Existing provider rejects keys over plain HTTP to remote hosts |
+| Real local-model execution | Planned | Must be tested with an actual running model |
+| Other native provider adapters | Planned | |
 
 ## Safety
 
 | Feature | Status | Notes |
 |---|---|---|
-| Permission levels and approvals | Implemented | Logic and tests. Not connected to real actions yet. |
+| Permission levels and approvals | Implemented | Logic and tests; no real computer actions yet |
 | Sensitive actions always ask | Implemented | |
-| Outside-content protection (denial and taint tracking) | Implemented | |
+| Outside-content protection | Implemented | Denial and taint tracking |
 | Emergency stop logic | Implemented | No global shortcut yet |
 | In-memory action log | Implemented | |
 | Saved and viewable action log | Planned | |
@@ -84,10 +92,12 @@ The agent core is tested with a scripted fake model and a fake local AI server. 
 |---|---|---|
 | Plugin system | Planned | |
 | Agent skills | Planned | |
-| Windows support | Planned | The core is Python and not tied to one system. No adapter yet. |
+| Windows support | Planned | No platform adapter yet |
 | macOS support | Planned | |
 | Linux support | Planned | |
 
 ## How this file is updated
 
-A feature moves to Implemented only after it has been tested and the change is committed. Pull requests that add a feature must update this page.
+A feature moves to Implemented only after it has been tested and the
+change is committed. Pull requests that add features must update
+this page.
