@@ -107,6 +107,43 @@ class Workspace:
 
         return "\n".join(entries) if entries else "(empty directory)"
 
+    def delete_file(self, relative_path: str) -> str:
+        path = self.resolve(relative_path)
+
+        if not path.exists() or not path.is_file():
+            raise WorkspaceError("A regular file to delete is required.")
+
+        path.unlink()
+        return f"Deleted {relative_path}."
+
+    def move_file(self, source: str, destination: str) -> str:
+        source_path = self.resolve(source)
+        destination_path = self.resolve(destination)
+
+        if source_path == destination_path:
+            raise WorkspaceError("Source and destination are identical.")
+
+        if not source_path.exists() or not source_path.is_file():
+            raise WorkspaceError("Source must be an existing regular file.")
+
+        if destination_path.exists():
+            raise WorkspaceError("Destination already exists.")
+
+        destination_path.parent.mkdir(parents=True, exist_ok=True)
+
+        # Recheck both paths after creating destination directories.
+        source_path = self.resolve(source)
+        destination_path = self.resolve(destination)
+
+        if not source_path.exists() or not source_path.is_file():
+            raise WorkspaceError("Source file is no longer available.")
+
+        if destination_path.exists():
+            raise WorkspaceError("Destination already exists.")
+
+        source_path.rename(destination_path)
+        return f"Moved {source} to {destination}."
+
 
 def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
     """Create tools bound to a specific workspace."""
@@ -116,7 +153,7 @@ def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
             name="read_workspace_file",
             description="Read a UTF-8 text file inside the configured workspace.",
             kind=ActionKind.READ_FILE,
-            run=lambda params: workspace.read_text(params.get("path", "")),
+            run=lambda p: workspace.read_text(p.get("path", "")),
             parameters={
                 "type": "object",
                 "properties": {"path": {"type": "string"}},
@@ -127,9 +164,9 @@ def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
             name="write_workspace_file",
             description="Write a UTF-8 text file inside the configured workspace.",
             kind=ActionKind.WRITE_FILE,
-            run=lambda params: workspace.write_text(
-                params.get("path", ""),
-                params.get("content", ""),
+            run=lambda p: workspace.write_text(
+                p.get("path", ""),
+                p.get("content", ""),
             ),
             parameters={
                 "type": "object",
@@ -144,10 +181,38 @@ def create_workspace_tools(workspace: Workspace) -> tuple[Tool, ...]:
             name="list_workspace_directory",
             description="List files and folders inside the configured workspace.",
             kind=ActionKind.READ_FILE,
-            run=lambda params: workspace.list_directory(params.get("path", ".")),
+            run=lambda p: workspace.list_directory(p.get("path", ".")),
             parameters={
                 "type": "object",
                 "properties": {"path": {"type": "string"}},
+            },
+        ),
+        Tool(
+            name="delete_workspace_file",
+            description="Delete a regular file inside the workspace. Requires approval.",
+            kind=ActionKind.DELETE_FILE,
+            run=lambda p: workspace.delete_file(p.get("path", "")),
+            parameters={
+                "type": "object",
+                "properties": {"path": {"type": "string"}},
+                "required": ["path"],
+            },
+        ),
+        Tool(
+            name="move_workspace_file",
+            description="Move a regular file inside the workspace. Requires approval.",
+            kind=ActionKind.MOVE_FILE,
+            run=lambda p: workspace.move_file(
+                p.get("source", ""),
+                p.get("destination", ""),
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "source": {"type": "string"},
+                    "destination": {"type": "string"},
+                },
+                "required": ["source", "destination"],
             },
         ),
     )
@@ -157,19 +222,16 @@ def register_workspace_tools(
     registry: ToolRegistry,
     workspace: Workspace,
 ) -> tuple[Tool, ...]:
-    """Register workspace tools in a registry and return the registered tools.
-
-    Existing name conflicts are checked before registration so this helper
-    does not partially register a workspace tool set.
-    """
+    """Register workspace tools without partially registering on name conflicts."""
 
     tools = create_workspace_tools(workspace)
     existing = set(registry.names())
     conflicts = [tool.name for tool in tools if tool.name in existing]
 
     if conflicts:
-        names = ", ".join(conflicts)
-        raise ValueError(f"Workspace tool name conflict: {names}")
+        raise ValueError(
+            "Workspace tool name conflict: " + ", ".join(conflicts)
+        )
 
     for tool in tools:
         registry.register(tool)
