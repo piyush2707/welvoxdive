@@ -1,4 +1,5 @@
-"""Demonstrate workspace operations through the WelvoxDive agent."""
+
+"""Demonstrate workspace operations and independent verification."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,6 +9,7 @@ from welvoxdive.filesystem import Workspace, register_workspace_tools
 from welvoxdive.permissions import PermissionLevel, PermissionPolicy
 from welvoxdive.providers import FinalAnswer, MockProvider, ToolCall
 from welvoxdive.tools import ToolRegistry
+from welvoxdive.workspace_verification import WorkspaceVerifier
 
 
 def main() -> None:
@@ -34,7 +36,7 @@ def main() -> None:
             ToolCall(
                 "read_workspace_file",
                 {"path": "demo/renamed.txt"},
-                reason="Verify the renamed file",
+                reason="Read the renamed file",
             ),
             FinalAnswer("Workspace demo completed."),
         ])
@@ -50,12 +52,17 @@ def main() -> None:
             registry,
             policy,
             approve=approve,
+            verifier=WorkspaceVerifier(workspace),
         )
 
         result = agent.run("Create, rename and read a demo file")
 
         print("\nResult:", result.message)
         print("State:", result.state.value)
+
+        if result.verification is not None:
+            print("Verified:", result.verification.verified)
+            print("Verification:", result.verification.message)
 
         for step in result.steps:
             print(f"{step.call.tool}: {step.outcome.value} — {step.output}")
