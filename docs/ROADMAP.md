@@ -4,9 +4,7 @@ WelvoxDive is built in six phases. Each phase has to work before the next one st
 
 Current status: **Phase 2, in progress.** See [FEATURE_STATUS.md](FEATURE_STATUS.md) for what actually exists.
 
-## Phase 1: Public foundation (done, except the README)
-
-Get the project ready for people to read, question and contribute to.
+## Phase 1: Public foundation
 
 - [x] GitHub repository
 - [x] Architecture document
@@ -14,27 +12,25 @@ Get the project ready for people to read, question and contribute to.
 - [x] Project website with an interactive popup demo
 - [x] Contribution, security and conduct files
 - [x] Installation, extension and example docs
-- [x] Issue and pull request templates
-- [ ] README (written last, at the very end of the project)
 
 Done when: someone new can understand what WelvoxDive is, what exists and how to help.
 
-## Phase 2: Agent core (in progress)
-
-The planning and decision-making part, with no computer control yet.
+## Phase 2: Agent core
 
 - [x] Permission layer: levels, approvals, audit log, emergency stop
 - [x] Tool registry
 - [x] Agent loop with a step limit and a stop
 - [x] Provider interface and a scripted mock provider
 - [x] OpenAI-compatible provider (cloud or local), tested against a fake server
-- [x] Protection against outside content: flagged actions are denied, and a task that read outside content asks before acting
+- [x] Protection against outside content
 - [x] Automated tests on every commit
+- [x] Required-tool verification using recorded tool outcomes
 - [ ] Try the provider with a real model, cloud and local
-- [ ] Task verification
+- [ ] Verify actual results instead of relying only on tool outcomes
 - [ ] Error recovery beyond reporting the failure
 - [ ] A second provider adapter
 - [ ] Saved and viewable action log
+- [ ] Multi-model routing
 
 Done when: the agent can take a request, plan it, and report a result in a safe test environment, using a real model.
 
@@ -69,6 +65,7 @@ Make it smarter and more reliable.
 - Voice interaction
 - Error recovery
 - Routing between multiple models
+- Stronger verification using independent evidence
 
 Done when: the agent handles failed steps on its own and can read what's on screen.
 
@@ -95,6 +92,7 @@ The first release will aim for a small set of things that really work rather tha
 6. One controlled computer action
 7. Visible task progress
 8. Stop and approval controls
+9. Evidence that important tasks actually succeeded
 
 ## How the roadmap changes
 
