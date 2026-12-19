@@ -206,3 +206,61 @@ def test_read_only_task_needs_no_mutation_verification(tmp_path):
     assert result.state is RunState.COMPLETED
     assert result.verification.verified
     assert result.verification.required_tools == ()
+
+def test_write_then_move_is_verified_as_one_sequence(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "write_workspace_file",
+                {"path": "draft.txt", "content": "final report"},
+            ),
+            ToolCall(
+                "move_workspace_file",
+                {"source": "draft.txt", "destination": "reports/final.txt"},
+            ),
+            FinalAnswer("Report created and moved."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Create a report and move it into reports.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.verification.verified
+    assert not (tmp_path / "draft.txt").exists()
+    assert workspace.read_text("reports/final.txt") == "final report"
+
+
+def test_move_verification_detects_changed_destination_content(tmp_path):
+    workspace = Workspace(tmp_path)
+    (tmp_path / "source.txt").write_text("original content")
+
+    original_move = workspace.move_file
+
+    def altered_move(source, destination):
+        result = original_move(source, destination)
+        workspace.write_text(destination, "changed content")
+        return result
+
+    workspace.move_file = altered_move
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "move_workspace_file",
+                {"source": "source.txt", "destination": "target.txt"},
+            ),
+            FinalAnswer("Move complete."),
+        ],
+        approve=lambda action: True,
+    )
+
+    result = agent.run("Move source.txt to target.txt.")
+
+    assert result.state is RunState.ERROR
+    assert not result.verification.verified
+    assert "final-state:target.txt" in result.verification.failed_tools
