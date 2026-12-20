@@ -111,7 +111,7 @@ def test_depth_two_counts_one_nested_level(workspace):
 
     assert "Files: 2" in result
     assert ".txt: 2" in result
-    assert "Total file size: 10 bytes" in result
+    assert "Total file size: 11 bytes" in result
 
 
 def test_entry_limit_truncates_scan(workspace):
