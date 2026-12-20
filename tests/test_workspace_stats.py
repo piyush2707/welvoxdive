@@ -51,6 +51,7 @@ def test_empty_workspace(workspace):
 
     assert "Files: 0" in result
     assert "Directories: 0" in result
+    assert "Total file size: 0 bytes" in result
     assert "(no files found)" in result
 
 
@@ -72,15 +73,16 @@ def test_can_scan_subdirectory(workspace):
 
     assert "Workspace path: nested" in result
     assert "Files: 1" in result
+    assert "Total file size: 4 bytes" in result
 
 
-def test_depth_limit_is_respected(workspace):
-    first = workspace.root / "first"
-    second = first / "second"
-    second.mkdir(parents=True)
+def test_depth_one_counts_only_root_entries(workspace):
+    root = workspace.root
 
-    (first / "visible.txt").write_text("visible", encoding="utf-8")
-    (second / "hidden.txt").write_text("hidden", encoding="utf-8")
+    (root / "root.txt").write_text("root", encoding="utf-8")
+    folder = root / "nested"
+    folder.mkdir()
+    (folder / "inside.txt").write_text("inside", encoding="utf-8")
 
     result = get_workspace_stats(
         workspace,
@@ -88,7 +90,28 @@ def test_depth_limit_is_respected(workspace):
     )
 
     assert "Files: 1" in result
+    assert "Directories: 1" in result
     assert ".txt: 1" in result
+    assert "Total file size: 4 bytes" in result
+
+
+def test_depth_two_counts_one_nested_level(workspace):
+    first = workspace.root / "first"
+    second = first / "second"
+    second.mkdir(parents=True)
+
+    (workspace.root / "root.txt").write_text("root", encoding="utf-8")
+    (first / "visible.txt").write_text("visible", encoding="utf-8")
+    (second / "hidden.txt").write_text("hidden", encoding="utf-8")
+
+    result = get_workspace_stats(
+        workspace,
+        max_depth=2,
+    )
+
+    assert "Files: 2" in result
+    assert ".txt: 2" in result
+    assert "Total file size: 10 bytes" in result
 
 
 def test_entry_limit_truncates_scan(workspace):
@@ -104,7 +127,51 @@ def test_entry_limit_truncates_scan(workspace):
     )
 
     assert "Total entries scanned: 3" in result
-    assert "Scan truncated" in result
+    assert "Scan truncated at the 3-entry limit." in result
+
+
+def test_counts_symbolic_links_without_following_them(
+    workspace,
+    tmp_path,
+):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("secret", encoding="utf-8")
+
+    link = workspace.root / "linked-folder"
+
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable.")
+
+    result = get_workspace_stats(workspace)
+
+    assert "Symbolic links: 1" in result
+    assert "Files: 0" in result
+    assert "Directories: 0" in result
+    assert "secret.txt" not in result
+
+
+def test_counts_file_symlinks_without_following_them(
+    workspace,
+    tmp_path,
+):
+    outside = tmp_path / "outside.txt"
+    outside.write_text("secret", encoding="utf-8")
+
+    link = workspace.root / "linked.txt"
+
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("File symlinks are unavailable.")
+
+    result = get_workspace_stats(workspace)
+
+    assert "Symbolic links: 1" in result
+    assert "Files: 0" in result
+    assert "Total file size: 0 bytes" in result
 
 
 def test_rejects_missing_directory(workspace):
@@ -122,6 +189,21 @@ def test_rejects_file_as_root(workspace):
 def test_rejects_unsafe_path(workspace):
     with pytest.raises(WorkspaceError):
         get_workspace_stats(workspace, "../outside")
+
+
+def test_rejects_symbolic_link_as_scan_root(workspace, tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+
+    link = workspace.root / "linked"
+
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("Directory symlinks are unavailable.")
+
+    with pytest.raises(WorkspaceError):
+        get_workspace_stats(workspace, "linked")
 
 
 @pytest.mark.parametrize(
@@ -168,6 +250,7 @@ def test_stats_tool_runs(workspace):
 
     assert "Files: 1" in result
     assert ".txt: 1" in result
+    assert "Total file size: 5 bytes" in result
 
 
 def test_register_stats_tool(workspace):
