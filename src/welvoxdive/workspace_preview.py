@@ -1,3 +1,4 @@
+
 """Bounded, read-only text previews for a WelvoxDive workspace."""
 
 from __future__ import annotations
@@ -37,7 +38,9 @@ def preview_workspace_file(
     path = workspace.resolve(relative_path)
 
     if not path.exists() or not path.is_file():
-        raise WorkspaceError("Preview target must be an existing regular file.")
+        raise WorkspaceError(
+            "Preview target must be an existing regular file."
+        )
 
     byte_limit = min(workspace.max_read_bytes, MAX_PREVIEW_BYTES)
 
@@ -45,16 +48,18 @@ def preview_workspace_file(
         with path.open("rb") as file_handle:
             raw = file_handle.read(byte_limit + 1)
     except OSError as exc:
-        raise WorkspaceError("Could not read the preview file.") from exc
+        raise WorkspaceError(
+            "Could not read the preview file."
+        ) from exc
 
     was_truncated = len(raw) > byte_limit
+
     if was_truncated:
         raw = raw[:byte_limit]
 
     try:
         content = raw.decode("utf-8")
     except UnicodeDecodeError as exc:
-        # A byte limit can split a multi-byte character at EOF.
         if was_truncated and exc.end == len(raw):
             try:
                 content = raw[:exc.start].decode("utf-8")
@@ -73,7 +78,8 @@ def preview_workspace_file(
 
     output = [
         f"File: {relative_path}",
-        f"Lines: {start_line}-{start_line + len(selected) - 1}",
+        f"Requested start line: {start_line}",
+        f"Lines returned: {len(selected)}",
     ]
 
     if selected:
