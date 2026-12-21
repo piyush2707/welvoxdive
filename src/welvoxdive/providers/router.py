@@ -6,6 +6,7 @@ from collections.abc import Callable, Mapping, Sequence
 
 from ..tools import ToolSpec
 from .base import Provider, ProviderError, Reply, StepRecord
+from .routing_config import ModelRoutingConfig
 
 
 RouteSelector = Callable[
@@ -15,14 +16,16 @@ RouteSelector = Callable[
 
 
 class ModelRouter(Provider):
-    """Select a provider using an explicit task-routing function."""
+    """Select a provider using a selector or declarative configuration."""
 
     name = "model-router"
 
     def __init__(
         self,
         providers: Mapping[str, Provider],
-        selector: RouteSelector,
+        selector: RouteSelector | None = None,
+        *,
+        config: ModelRoutingConfig | None = None,
     ) -> None:
         if not isinstance(providers, Mapping):
             raise TypeError("providers must be a mapping.")
@@ -48,11 +51,38 @@ class ModelRouter(Provider):
         if len(selected) < 2:
             raise ValueError("At least two provider routes are required.")
 
-        if not callable(selector):
-            raise TypeError("selector must be callable.")
+        if (selector is None) == (config is None):
+            raise ValueError(
+                "Provide exactly one of selector or config."
+            )
+
+        if config is not None:
+            if not isinstance(config, ModelRoutingConfig):
+                raise TypeError("config must be a ModelRoutingConfig.")
+
+            configured_routes = {
+                config.default_route,
+                *(rule.route for rule in config.rules),
+            }
+
+            unknown_routes = configured_routes - selected.keys()
+
+            if unknown_routes:
+                names = ", ".join(sorted(unknown_routes))
+                raise ValueError(
+                    f"Routing configuration references unknown routes: {names}"
+                )
+
+            self._selector = (
+                lambda goal, tools, history: config.select_route(goal)
+            )
+        else:
+            if not callable(selector):
+                raise TypeError("selector must be callable.")
+
+            self._selector = selector
 
         self._providers = selected
-        self._selector = selector
 
     def __repr__(self) -> str:
         routes = ", ".join(sorted(self._providers))
