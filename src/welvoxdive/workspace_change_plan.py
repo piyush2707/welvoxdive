@@ -55,7 +55,8 @@ def plan_workspace_changes(
         )
 
     planned: list[str] = []
-    touched_paths: set[str] = set()
+    claimed_targets: set[str] = set()
+    read_sources: set[str] = set()
     counts = {name: 0 for name in _SUPPORTED_OPERATIONS}
 
     for index, change in enumerate(changes, start=1):
@@ -68,6 +69,8 @@ def plan_workspace_changes(
             raise WorkspaceError(
                 f"Change {index} has an unsupported operation."
             )
+
+        sources: list[str] = []
 
         if operation == "write":
             relative, path = _required_path(
@@ -97,7 +100,7 @@ def plan_workspace_changes(
                 f"{index}. WRITE ({status}): {relative} "
                 f"({content_bytes} bytes)"
             )
-            paths = [relative]
+            targets = [relative]
 
         elif operation == "delete":
             relative, path = _required_path(
@@ -110,7 +113,7 @@ def plan_workspace_changes(
                 )
 
             description = f"{index}. DELETE: {relative}"
-            paths = [relative]
+            targets = [relative]
 
         elif operation in {"copy", "move"}:
             source, source_path = _required_path(
@@ -141,7 +144,8 @@ def plan_workspace_changes(
                 f"{index}. {operation.upper()}: "
                 f"{source} -> {destination}"
             )
-            paths = [source, destination]
+            sources = [source]
+            targets = [destination]
 
         else:
             relative, path = _required_path(
@@ -154,9 +158,13 @@ def plan_workspace_changes(
                 )
 
             description = f"{index}. CREATE DIRECTORY: {relative}"
-            paths = [relative]
+            targets = [relative]
 
-        conflicts = sorted(set(paths) & touched_paths)
+        target_conflicts = (
+            set(targets) & (claimed_targets | read_sources)
+        )
+        source_conflicts = set(sources) & claimed_targets
+        conflicts = sorted(target_conflicts | source_conflicts)
 
         if conflicts:
             raise WorkspaceError(
@@ -164,7 +172,8 @@ def plan_workspace_changes(
                 + ", ".join(conflicts)
             )
 
-        touched_paths.update(paths)
+        claimed_targets.update(targets)
+        read_sources.update(sources)
         counts[operation] += 1
         planned.append(description)
 
