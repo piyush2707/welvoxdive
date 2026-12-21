@@ -1,12 +1,34 @@
 """Tests for real-model provider selection."""
 
+import importlib.util
+from pathlib import Path
+
 import pytest
 
-from examples.try_real_model import create_provider
 from welvoxdive.providers import (
     AnthropicProvider,
     OpenAICompatibleProvider,
 )
+
+
+EXAMPLE_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "examples"
+    / "try_real_model.py"
+)
+
+SPEC = importlib.util.spec_from_file_location(
+    "try_real_model",
+    EXAMPLE_PATH,
+)
+
+if SPEC is None or SPEC.loader is None:
+    raise ImportError("Could not load examples/try_real_model.py")
+
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+create_provider = MODULE.create_provider
 
 
 def test_default_provider_is_openai_compatible():
