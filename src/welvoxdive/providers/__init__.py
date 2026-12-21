@@ -1,6 +1,6 @@
-
 """AI provider interface and implementations."""
 
+from .anthropic import AnthropicProvider
 from .base import (
     FinalAnswer,
     Provider,
@@ -19,6 +19,7 @@ from .openai_compatible import (
 from .local import LocalModelProvider
 
 __all__ = [
+    "AnthropicProvider",
     "FinalAnswer",
     "LocalModelProvider",
     "MockCall",
