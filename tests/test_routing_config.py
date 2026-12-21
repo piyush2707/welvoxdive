@@ -11,33 +11,24 @@ from welvoxdive.providers.routing_config import (
 def test_default_route_when_no_rule_matches():
     config = ModelRoutingConfig(
         default_route="fast",
-        rules=(
-            ModelRouteRule("smart", ("complex",)),
-        ),
+        rules=(ModelRouteRule("smart", ("complex",)),),
     )
-
     assert config.select_route("Write a short greeting") == "fast"
 
 
 def test_matching_keyword_selects_route():
     config = ModelRoutingConfig(
         default_route="fast",
-        rules=(
-            ModelRouteRule("smart", ("complex",)),
-        ),
+        rules=(ModelRouteRule("smart", ("complex",)),),
     )
-
     assert config.select_route("This is a complex task") == "smart"
 
 
 def test_keyword_matching_is_case_insensitive():
     config = ModelRoutingConfig(
         default_route="fast",
-        rules=(
-            ModelRouteRule("smart", ("RESEARCH",)),
-        ),
+        rules=(ModelRouteRule("smart", ("RESEARCH",)),),
     )
-
     assert config.select_route("Research this topic") == "smart"
 
 
@@ -49,7 +40,6 @@ def test_highest_priority_rule_wins():
             ModelRouteRule("advanced", ("code",), priority=10),
         ),
     )
-
     assert config.select_route("Write code") == "advanced"
 
 
@@ -61,13 +51,11 @@ def test_first_rule_wins_when_priorities_are_equal():
             ModelRouteRule("second", ("code",), priority=5),
         ),
     )
-
     assert config.select_route("Write code") == "first"
 
 
 def test_rule_normalizes_route_and_keywords():
     rule = ModelRouteRule(" smart ", (" CODE ", " Research "))
-
     assert rule.route == "smart"
     assert rule.keywords == ("code", "research")
 
@@ -106,6 +94,146 @@ def test_config_rejects_invalid_rule_entries():
 
 def test_select_route_rejects_non_string_goal():
     config = ModelRoutingConfig("fast", ())
-
     with pytest.raises(TypeError):
         config.select_route(None)
+
+
+def test_to_dict_exports_json_compatible_data():
+    config = ModelRoutingConfig(
+        default_route="fast",
+        rules=(
+            ModelRouteRule("smart", ("code", "research"), priority=5),
+        ),
+    )
+
+    assert config.to_dict() == {
+        "default_route": "fast",
+        "rules": [
+            {
+                "route": "smart",
+                "keywords": ["code", "research"],
+                "priority": 5,
+            }
+        ],
+    }
+
+
+def test_from_dict_creates_configuration():
+    config = ModelRoutingConfig.from_dict({
+        "default_route": "fast",
+        "rules": [
+            {
+                "route": "smart",
+                "keywords": ["code", "research"],
+                "priority": 5,
+            }
+        ],
+    })
+
+    assert config.default_route == "fast"
+    assert config.rules == (
+        ModelRouteRule("smart", ("code", "research"), priority=5),
+    )
+
+
+def test_from_dict_defaults_missing_priority_to_zero():
+    config = ModelRoutingConfig.from_dict({
+        "default_route": "fast",
+        "rules": [
+            {"route": "smart", "keywords": ["code"]}
+        ],
+    })
+
+    assert config.rules[0].priority == 0
+
+
+def test_from_dict_round_trip_preserves_configuration():
+    original = ModelRoutingConfig(
+        default_route="fast",
+        rules=(
+            ModelRouteRule("smart", ("code",), priority=10),
+            ModelRouteRule("balanced", ("research",), priority=5),
+        ),
+    )
+
+    restored = ModelRoutingConfig.from_dict(original.to_dict())
+
+    assert restored == original
+
+
+def test_from_dict_rejects_non_mapping():
+    with pytest.raises(TypeError):
+        ModelRoutingConfig.from_dict("invalid")
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {},
+        {"default_route": "fast"},
+        {"rules": []},
+        {"default_route": "fast", "rules": [], "extra": True},
+    ],
+)
+def test_from_dict_rejects_missing_or_unknown_fields(data):
+    with pytest.raises(ValueError):
+        ModelRoutingConfig.from_dict(data)
+
+
+def test_from_dict_rejects_non_list_rules():
+    with pytest.raises(ValueError):
+        ModelRoutingConfig.from_dict({
+            "default_route": "fast",
+            "rules": "invalid",
+        })
+
+
+def test_from_dict_rejects_non_mapping_rule():
+    with pytest.raises(TypeError):
+        ModelRoutingConfig.from_dict({
+            "default_route": "fast",
+            "rules": ["invalid"],
+        })
+
+
+def test_from_dict_rejects_missing_rule_fields():
+    with pytest.raises(ValueError):
+        ModelRoutingConfig.from_dict({
+            "default_route": "fast",
+            "rules": [{"route": "smart"}],
+        })
+
+
+def test_from_dict_rejects_unknown_rule_fields():
+    with pytest.raises(ValueError):
+        ModelRoutingConfig.from_dict({
+            "default_route": "fast",
+            "rules": [{
+                "route": "smart",
+                "keywords": ["code"],
+                "unknown": True,
+            }],
+        })
+
+
+def test_from_dict_rejects_invalid_keywords_container():
+    with pytest.raises(ValueError):
+        ModelRoutingConfig.from_dict({
+            "default_route": "fast",
+            "rules": [{
+                "route": "smart",
+                "keywords": "code",
+            }],
+        })
+
+
+def test_from_dict_rejects_invalid_priority():
+    with pytest.raises(ValueError):
+        ModelRoutingConfig.from_dict({
+            "default_route": "fast",
+            "rules": [{
+                "route": "smart",
+                "keywords": ["code"],
+                "priority": True,
+            }],
+        })
