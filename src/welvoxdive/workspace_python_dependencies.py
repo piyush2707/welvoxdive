@@ -41,9 +41,12 @@ def _module_parts(relative: Path) -> tuple[str, ...]:
 
 def _format_list(title: str, values: set[str]) -> list[str]:
     lines = [f"{title}:"]
-    lines.extend(f"  - {value}" for value in sorted(values))
-    if not values:
+
+    if values:
+        lines.extend(f"  - {value}" for value in sorted(values))
+    else:
         lines.append("  (none)")
+
     return lines
 
 
@@ -79,12 +82,11 @@ def map_python_dependencies(
         current_path = Path(current)
 
         try:
-            current_relative = current_path.relative_to(workspace.root)
+            current_path.relative_to(workspace.root)
+            scan_depth = len(current_path.relative_to(start).parts)
         except ValueError:
             directories[:] = []
             continue
-
-        depth = len(current_relative.parts)
 
         directories[:] = sorted(
             name
@@ -92,12 +94,12 @@ def map_python_dependencies(
             if not (current_path / name).is_symlink()
         )
 
-        if depth >= max_depth:
+        if scan_depth >= max_depth:
             if directories:
                 truncated = True
             directories[:] = []
 
-        for name in list(directories):
+        for _name in directories:
             entry_count += 1
             if entry_count >= max_entries:
                 truncated = True
@@ -106,6 +108,7 @@ def map_python_dependencies(
 
         for filename in sorted(filenames):
             entry_count += 1
+
             if entry_count > max_entries:
                 truncated = True
                 break
@@ -129,8 +132,7 @@ def map_python_dependencies(
             scan_relative = file_path.relative_to(start)
             python_files.append(file_path)
 
-            module_parts = _module_parts(scan_relative)
-            module_name = ".".join(module_parts)
+            module_name = ".".join(_module_parts(scan_relative))
 
             if module_name:
                 module_files[module_name] = workspace_relative
@@ -153,10 +155,7 @@ def map_python_dependencies(
 
     stdlib_names = getattr(sys, "stdlib_module_names", frozenset())
 
-    def classify_absolute(
-        source: str,
-        module_name: str,
-    ) -> None:
+    def classify_absolute(source: str, module_name: str) -> None:
         if not module_name:
             return
 
@@ -164,6 +163,7 @@ def map_python_dependencies(
         root_name = parts[0]
 
         target = module_files.get(module_name)
+
         if target is None:
             target = module_files.get(root_name)
 
@@ -180,7 +180,9 @@ def map_python_dependencies(
         try:
             size = file_path.stat().st_size
         except OSError:
-            skipped_files.append(f"{source} (could not read file metadata)")
+            skipped_files.append(
+                f"{source} (could not read file metadata)"
+            )
             continue
 
         if size > MAX_PYTHON_FILE_BYTES:
@@ -197,7 +199,9 @@ def map_python_dependencies(
             raw = file_path.read_bytes()
             text = raw.decode("utf-8")
         except (OSError, UnicodeDecodeError, WorkspaceError):
-            skipped_files.append(f"{source} (not readable UTF-8 text)")
+            skipped_files.append(
+                f"{source} (not readable UTF-8 text)"
+            )
             continue
 
         if len(raw) > MAX_PYTHON_FILE_BYTES:
@@ -215,9 +219,7 @@ def map_python_dependencies(
             )
             continue
 
-        source_parts = _module_parts(
-            file_path.relative_to(start)
-        )
+        source_parts = _module_parts(file_path.relative_to(start))
 
         if file_path.name == "__init__.py":
             current_package = source_parts
@@ -232,30 +234,26 @@ def map_python_dependencies(
             elif isinstance(node, ast.ImportFrom):
                 if node.level == 0:
                     base = node.module or ""
-                    candidate = base
+                    resolved: set[str] = set()
 
-                    if candidate in module_files:
-                        local_edges.setdefault(source, set()).add(
-                            module_files[candidate]
-                        )
-                        continue
+                    if base in module_files:
+                        resolved.add(module_files[base])
 
-                    alias_targets = [
-                        f"{candidate}.{alias.name}"
-                        for alias in node.names
-                    ]
-                    resolved_aliases = [
-                        module_files[name]
-                        for name in alias_targets
-                        if name in module_files
-                    ]
+                    for alias in node.names:
+                        if alias.name == "*":
+                            continue
 
-                    if resolved_aliases:
+                        candidate = f"{base}.{alias.name}" if base else alias.name
+
+                        if candidate in module_files:
+                            resolved.add(module_files[candidate])
+
+                    if resolved:
                         local_edges.setdefault(source, set()).update(
-                            resolved_aliases
+                            resolved
                         )
-                    elif candidate:
-                        classify_absolute(source, candidate)
+                    elif base:
+                        classify_absolute(source, base)
                     else:
                         for alias in node.names:
                             classify_absolute(source, alias.name)
@@ -271,7 +269,9 @@ def map_python_dependencies(
                     )
                     continue
 
-                base_parts = current_package[: len(current_package) - ascend]
+                base_parts = current_package[
+                    : len(current_package) - ascend
+                ]
 
                 if node.module:
                     base_parts += tuple(node.module.split("."))
@@ -293,7 +293,9 @@ def map_python_dependencies(
                         resolved.add(module_files[candidate_name])
 
                 if resolved:
-                    local_edges.setdefault(source, set()).update(resolved)
+                    local_edges.setdefault(source, set()).update(
+                        resolved
+                    )
                 else:
                     unresolved_relative.add(
                         f"{source}: from {'.' * node.level}"
@@ -314,37 +316,44 @@ def map_python_dependencies(
 
     if local_edges:
         for source in sorted(local_edges):
-            targets = sorted(local_edges[source])
             lines.append(f"  {source}")
-            for target in targets:
+            for target in sorted(local_edges[source]):
                 lines.append(f"    -> {target}")
     else:
         lines.append("  (none found)")
 
     lines.append("")
-    lines.extend(_format_list("Standard-library imports", standard_imports))
+    lines.extend(
+        _format_list("Standard-library imports", standard_imports)
+    )
     lines.append("")
-    lines.extend(_format_list("Third-party imports", third_party_imports))
+    lines.extend(
+        _format_list("Third-party imports", third_party_imports)
+    )
     lines.append("")
-    lines.extend(_format_list("Unresolved relative imports", unresolved_relative))
+    lines.extend(
+        _format_list("Unresolved relative imports", unresolved_relative)
+    )
+
     lines.append("")
     lines.append("Syntax errors:")
-    lines.extend(
-        f"  - {item}" for item in sorted(syntax_errors)
-    )
-    if not syntax_errors:
+    if syntax_errors:
+        lines.extend(f"  - {item}" for item in sorted(syntax_errors))
+    else:
         lines.append("  (none)")
 
     lines.append("")
     lines.append("Skipped files:")
-    lines.extend(
-        f"  - {item}" for item in sorted(skipped_files)
-    )
-    if not skipped_files:
+    if skipped_files:
+        lines.extend(f"  - {item}" for item in sorted(skipped_files))
+    else:
         lines.append("  (none)")
 
     lines.append("")
-    lines.append(f"Scan truncated by a safety limit: {'yes' if truncated else 'no'}")
+    lines.append(
+        "Scan truncated by a safety limit: "
+        + ("yes" if truncated else "no")
+    )
 
     return "\n".join(lines)
 
@@ -373,7 +382,9 @@ def create_workspace_python_dependencies_tool(
             "properties": {
                 "path": {
                     "type": "string",
-                    "description": "Optional relative directory; defaults to workspace root.",
+                    "description": (
+                        "Optional relative directory; defaults to workspace root."
+                    ),
                 },
                 "max_depth": {
                     "type": "integer",
