@@ -92,12 +92,13 @@ def _format_signature(node: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
     if args.kwarg is not None:
         parts.append(_argument_text(args.kwarg, prefix="**"))
 
-    signature = ", ".join(parts)
+    # Close the parameter list before adding the return annotation.
+    signature = f"{node.name}({', '.join(parts)})"
 
     if node.returns is not None:
         signature += " -> " + _expression(node.returns)
 
-    return f"{node.name}({signature})"
+    return signature
 
 
 def _decorators(node: ast.AST) -> list[str]:
