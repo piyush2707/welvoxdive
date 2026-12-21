@@ -1,19 +1,29 @@
 name: Real model check
 
-# Run this by hand: Actions tab, "Real model check", "Run workflow".
-# It needs a repository secret named WELVOXDIVE_API_KEY.
+# Run manually from Actions.
+# Requires the WELVOXDIVE_API_KEY repository secret.
 
 on:
   workflow_dispatch:
     inputs:
+      provider:
+        description: "AI provider"
+        required: true
+        default: "openai-compatible"
+        type: choice
+        options:
+          - openai-compatible
+          - anthropic
+
       model:
         description: "Model name to try"
         required: true
         type: string
+
       base_url:
-        description: "API address (leave as is for OpenAI)"
+        description: "API base URL (leave empty for provider default)"
         required: false
-        default: "https://api.openai.com/v1"
+        default: ""
         type: string
 
 permissions:
@@ -22,6 +32,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out the repo
         uses: actions/checkout@v4
@@ -38,6 +49,7 @@ jobs:
 
       - name: Try the real model
         env:
+          WELVOXDIVE_PROVIDER: ${{ inputs.provider }}
           WELVOXDIVE_API_KEY: ${{ secrets.WELVOXDIVE_API_KEY }}
           WELVOXDIVE_MODEL: ${{ inputs.model }}
           WELVOXDIVE_BASE_URL: ${{ inputs.base_url }}
