@@ -1,7 +1,9 @@
+
 """Configuration rules for task-based model routing."""
 
 from __future__ import annotations
 
+import json
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
@@ -92,6 +94,25 @@ class ModelRoutingConfig:
                 for rule in self.rules
             ],
         }
+
+    def to_json(self, *, indent: int = 2) -> str:
+        """Serialize the configuration to a JSON string."""
+
+        return json.dumps(self.to_dict(), indent=indent)
+
+    @classmethod
+    def from_json(cls, content: str) -> ModelRoutingConfig:
+        """Load and validate a configuration from a JSON string."""
+
+        if not isinstance(content, str):
+            raise TypeError("JSON content must be a string.")
+
+        data = json.loads(content)
+
+        if not isinstance(data, Mapping):
+            raise TypeError("JSON configuration must contain an object.")
+
+        return cls.from_dict(data)
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> ModelRoutingConfig:
