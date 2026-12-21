@@ -67,7 +67,9 @@ def map_python_dependencies(
         start = workspace.resolve(relative_path)
 
     if not start.exists() or not start.is_dir():
-        raise WorkspaceError("Python dependency scan directory does not exist.")
+        raise WorkspaceError(
+            "Python dependency scan directory does not exist."
+        )
 
     module_files: dict[str, str] = {}
     python_files: list[Path] = []
@@ -150,6 +152,7 @@ def map_python_dependencies(
     unresolved_relative: set[str] = set()
     syntax_errors: list[str] = []
     skipped_files: list[str] = []
+    scanned_paths: list[str] = []
     total_source_bytes = 0
     scanned_files = 0
 
@@ -186,11 +189,15 @@ def map_python_dependencies(
             continue
 
         if size > MAX_PYTHON_FILE_BYTES:
-            skipped_files.append(f"{source} (file exceeds size limit)")
+            skipped_files.append(
+                f"{source} (file exceeds size limit)"
+            )
             continue
 
         if total_source_bytes + size > MAX_TOTAL_SOURCE_BYTES:
-            skipped_files.append(f"{source} (total source limit reached)")
+            skipped_files.append(
+                f"{source} (total source limit reached)"
+            )
             truncated = True
             break
 
@@ -205,11 +212,14 @@ def map_python_dependencies(
             continue
 
         if len(raw) > MAX_PYTHON_FILE_BYTES:
-            skipped_files.append(f"{source} (file exceeds size limit)")
+            skipped_files.append(
+                f"{source} (file exceeds size limit)"
+            )
             continue
 
         total_source_bytes += len(raw)
         scanned_files += 1
+        scanned_paths.append(source)
 
         try:
             tree = ast.parse(text, filename=source)
@@ -219,7 +229,9 @@ def map_python_dependencies(
             )
             continue
 
-        source_parts = _module_parts(file_path.relative_to(start))
+        source_parts = _module_parts(
+            file_path.relative_to(start)
+        )
 
         if file_path.name == "__init__.py":
             current_package = source_parts
@@ -243,20 +255,27 @@ def map_python_dependencies(
                         if alias.name == "*":
                             continue
 
-                        candidate = f"{base}.{alias.name}" if base else alias.name
+                        candidate = (
+                            f"{base}.{alias.name}"
+                            if base
+                            else alias.name
+                        )
 
                         if candidate in module_files:
                             resolved.add(module_files[candidate])
 
                     if resolved:
-                        local_edges.setdefault(source, set()).update(
-                            resolved
-                        )
+                        local_edges.setdefault(
+                            source, set()
+                        ).update(resolved)
                     elif base:
                         classify_absolute(source, base)
                     else:
                         for alias in node.names:
-                            classify_absolute(source, alias.name)
+                            classify_absolute(
+                                source,
+                                alias.name,
+                            )
 
                     continue
 
@@ -293,14 +312,16 @@ def map_python_dependencies(
                         resolved.add(module_files[candidate_name])
 
                 if resolved:
-                    local_edges.setdefault(source, set()).update(
-                        resolved
-                    )
+                    local_edges.setdefault(
+                        source, set()
+                    ).update(resolved)
                 else:
                     unresolved_relative.add(
                         f"{source}: from {'.' * node.level}"
                         f"{node.module or ''} import "
-                        + ", ".join(alias.name for alias in node.names)
+                        + ", ".join(
+                            alias.name for alias in node.names
+                        )
                     )
 
     lines = [
@@ -311,8 +332,20 @@ def map_python_dependencies(
         f"Python files scanned: {scanned_files}",
         f"Source bytes read: {total_source_bytes}",
         "",
-        "Local file dependencies:",
+        "Scanned files:",
     ]
+
+    if scanned_paths:
+        lines.extend(
+            f"  - {path}" for path in sorted(scanned_paths)
+        )
+    else:
+        lines.append("  (none)")
+
+    lines.extend([
+        "",
+        "Local file dependencies:",
+    ])
 
     if local_edges:
         for source in sorted(local_edges):
@@ -324,28 +357,45 @@ def map_python_dependencies(
 
     lines.append("")
     lines.extend(
-        _format_list("Standard-library imports", standard_imports)
+        _format_list(
+            "Standard-library imports",
+            standard_imports,
+        )
     )
+
     lines.append("")
     lines.extend(
-        _format_list("Third-party imports", third_party_imports)
+        _format_list(
+            "Third-party imports",
+            third_party_imports,
+        )
     )
+
     lines.append("")
     lines.extend(
-        _format_list("Unresolved relative imports", unresolved_relative)
+        _format_list(
+            "Unresolved relative imports",
+            unresolved_relative,
+        )
     )
 
     lines.append("")
     lines.append("Syntax errors:")
+
     if syntax_errors:
-        lines.extend(f"  - {item}" for item in sorted(syntax_errors))
+        lines.extend(
+            f"  - {item}" for item in sorted(syntax_errors)
+        )
     else:
         lines.append("  (none)")
 
     lines.append("")
     lines.append("Skipped files:")
+
     if skipped_files:
-        lines.extend(f"  - {item}" for item in sorted(skipped_files))
+        lines.extend(
+            f"  - {item}" for item in sorted(skipped_files)
+        )
     else:
         lines.append("  (none)")
 
@@ -410,7 +460,9 @@ def register_workspace_python_dependencies_tool(
     tool = create_workspace_python_dependencies_tool(workspace)
 
     if tool.name in registry.names():
-        raise ValueError(f"Workspace tool name conflict: {tool.name}")
+        raise ValueError(
+            f"Workspace tool name conflict: {tool.name}"
+        )
 
     registry.register(tool)
     return tool
