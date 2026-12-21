@@ -1,3 +1,4 @@
+
 """Tests for explicit multi-model routing."""
 
 import pytest
@@ -14,6 +15,19 @@ class FakeProvider(Provider):
     def next_step(self, goal, tools, history):
         self.calls += 1
         return self.reply
+
+
+def make_router(providers=None, selector=None):
+    if providers is None:
+        providers = {
+            "primary": FakeProvider(FinalAnswer("Primary")),
+            "backup": FakeProvider(FinalAnswer("Backup")),
+        }
+
+    if selector is None:
+        selector = lambda goal, tools, history: "primary"
+
+    return ModelRouter(providers, selector=selector)
 
 
 def test_router_selects_requested_provider():
@@ -55,9 +69,8 @@ def test_router_passes_task_context_to_selector():
 
 
 def test_unknown_route_raises_provider_error():
-    router = ModelRouter(
-        {"primary": FakeProvider(), "backup": FakeProvider()},
-        selector=lambda goal, tools, history: "missing",
+    router = make_router(
+        selector=lambda goal, tools, history: "missing"
     )
 
     with pytest.raises(ProviderError, match="unknown route"):
@@ -66,9 +79,8 @@ def test_unknown_route_raises_provider_error():
 
 @pytest.mark.parametrize("route", ["", "   ", None, 123])
 def test_invalid_route_raises_provider_error(route):
-    router = ModelRouter(
-        {"primary": FakeProvider(), "backup": FakeProvider()},
-        selector=lambda goal, tools, history: route,
+    router = make_router(
+        selector=lambda goal, tools, history: route
     )
 
     with pytest.raises(ProviderError, match="invalid provider route"):
@@ -112,3 +124,81 @@ def test_router_does_not_call_unselected_provider():
 
     assert first.calls == 1
     assert second.calls == 0
+
+
+def test_router_rejects_non_mapping_providers():
+    with pytest.raises(TypeError, match="providers must be a mapping"):
+        ModelRouter(
+            ["primary", "backup"],
+            selector=lambda goal, tools, history: "primary",
+        )
+
+
+@pytest.mark.parametrize("route", ["", "   ", None, 123])
+def test_router_rejects_invalid_provider_route_names(route):
+    with pytest.raises(ValueError, match="route names"):
+        ModelRouter(
+            {
+                route: FakeProvider(),
+                "backup": FakeProvider(),
+            },
+            selector=lambda goal, tools, history: "backup",
+        )
+
+
+def test_router_rejects_duplicate_routes_after_normalization():
+    with pytest.raises(ValueError, match="Duplicate provider route"):
+        ModelRouter(
+            {
+                "primary": FakeProvider(),
+                " primary ": FakeProvider(),
+                "backup": FakeProvider(),
+            },
+            selector=lambda goal, tools, history: "primary",
+        )
+
+
+def test_router_rejects_invalid_selector_result_without_calling_provider():
+    primary = FakeProvider()
+    backup = FakeProvider()
+
+    router = ModelRouter(
+        {"primary": primary, "backup": backup},
+        selector=lambda goal, tools, history: "   ",
+    )
+
+    with pytest.raises(ProviderError, match="invalid provider route"):
+        router.next_step("Test", [], [])
+
+    assert primary.calls == 0
+    assert backup.calls == 0
+
+
+def test_router_repr_lists_sorted_routes():
+    router = make_router(
+        providers={
+            "zebra": FakeProvider(),
+            "alpha": FakeProvider(),
+        }
+    )
+
+    assert repr(router) == "ModelRouter(routes=(alpha, zebra))"
+
+
+def test_router_strips_provider_route_names():
+    primary = FakeProvider(FinalAnswer("Primary"))
+    backup = FakeProvider(FinalAnswer("Backup"))
+
+    router = ModelRouter(
+        {
+            " primary ": primary,
+            "backup": backup,
+        },
+        selector=lambda goal, tools, history: "primary",
+    )
+
+    result = router.next_step("Test", [], [])
+
+    assert result == FinalAnswer("Primary")
+    assert primary.calls == 1
+    assert backup.calls == 0
