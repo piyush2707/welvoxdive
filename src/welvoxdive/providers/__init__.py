@@ -19,6 +19,7 @@ from .openai_compatible import (
     parse_reply,
 )
 from .router import ModelRouter
+from .routing_config import ModelRouteRule, ModelRoutingConfig
 
 __all__ = [
     "AnthropicProvider",
@@ -27,7 +28,9 @@ __all__ = [
     "LocalModelProvider",
     "MockCall",
     "MockProvider",
+    "ModelRouteRule",
     "ModelRouter",
+    "ModelRoutingConfig",
     "OpenAICompatibleProvider",
     "Provider",
     "ProviderError",
