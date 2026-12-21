@@ -1,8 +1,10 @@
+
 """Explicit task-based routing between multiple AI model providers."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from ..tools import ToolSpec
 from .base import Provider, ProviderError, Reply, StepRecord
@@ -56,6 +58,8 @@ class ModelRouter(Provider):
                 "Provide exactly one of selector or config."
             )
 
+        self._config = config
+
         if config is not None:
             if not isinstance(config, ModelRoutingConfig):
                 raise TypeError("config must be a ModelRoutingConfig.")
@@ -87,6 +91,16 @@ class ModelRouter(Provider):
     def __repr__(self) -> str:
         routes = ", ".join(sorted(self._providers))
         return f"ModelRouter(routes=({routes}))"
+
+    def explain_route(self, goal: str) -> dict[str, Any]:
+        """Explain the selected route when using declarative configuration."""
+
+        if self._config is None:
+            raise ProviderError(
+                "Route explanations require a ModelRoutingConfig."
+            )
+
+        return self._config.explain_route(goal)
 
     def next_step(
         self,
