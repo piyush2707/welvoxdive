@@ -1,4 +1,7 @@
+
 """Tests for model routing configuration."""
+
+import json
 
 import pytest
 
@@ -237,3 +240,30 @@ def test_from_dict_rejects_invalid_priority():
                 "priority": True,
             }],
         })
+
+
+def test_config_survives_json_serialization_round_trip():
+    original = ModelRoutingConfig(
+        default_route="fast",
+        rules=(
+            ModelRouteRule("advanced", ("research", "complex"), priority=10),
+            ModelRouteRule("balanced", ("code",), priority=5),
+        ),
+    )
+
+    encoded = json.dumps(original.to_dict())
+    decoded = json.loads(encoded)
+    restored = ModelRoutingConfig.from_dict(decoded)
+
+    assert restored == original
+    assert restored.select_route("Research a complex topic") == "advanced"
+
+
+def test_json_round_trip_preserves_default_route():
+    original = ModelRoutingConfig("fast", ())
+
+    restored = ModelRoutingConfig.from_dict(
+        json.loads(json.dumps(original.to_dict()))
+    )
+
+    assert restored.select_route("A simple task") == "fast"
