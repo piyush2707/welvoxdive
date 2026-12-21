@@ -1,3 +1,4 @@
+
 """The interface every AI provider implements.
 
 The engine never talks to a specific vendor. It talks to a Provider, which
@@ -17,6 +18,15 @@ from ..tools import ToolSpec
 
 class ProviderError(Exception):
     """A provider could not produce a reply."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        retryable: bool = False,
+    ) -> None:
+        super().__init__(message)
+        self.retryable = retryable
 
 
 @dataclass(frozen=True)
@@ -49,11 +59,11 @@ Reply = Union[ToolCall, FinalAnswer]
 
 
 class StepOutcome(str, Enum):
-    DONE = "done"  # the tool ran
-    DENIED = "denied"  # the permission layer said no
-    DECLINED = "declined"  # the user said no when asked
-    FAILED = "failed"  # the tool ran and raised an error
-    STOPPED = "stopped"  # the user hit stop
+    DONE = "done"
+    DENIED = "denied"
+    DECLINED = "declined"
+    FAILED = "failed"
+    STOPPED = "stopped"
 
 
 @dataclass(frozen=True)
