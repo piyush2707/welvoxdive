@@ -1,4 +1,7 @@
+
 """Integration tests for declarative ModelRouter configuration."""
+
+import json
 
 import pytest
 
@@ -49,9 +52,7 @@ def test_config_uses_default_route_for_unmatched_task():
 
     config = ModelRoutingConfig(
         default_route="fast",
-        rules=(
-            ModelRouteRule("advanced", ("complex",)),
-        ),
+        rules=(ModelRouteRule("advanced", ("complex",)),),
     )
 
     router = ModelRouter(
@@ -97,10 +98,7 @@ def test_config_uses_highest_priority_matching_rule():
 
 
 def test_config_rejects_unknown_default_route():
-    config = ModelRoutingConfig(
-        default_route="missing",
-        rules=(),
-    )
+    config = ModelRoutingConfig("missing", ())
 
     with pytest.raises(ValueError, match="unknown routes"):
         ModelRouter(
@@ -115,9 +113,7 @@ def test_config_rejects_unknown_default_route():
 def test_config_rejects_unknown_rule_route():
     config = ModelRoutingConfig(
         default_route="fast",
-        rules=(
-            ModelRouteRule("missing", ("complex",)),
-        ),
+        rules=(ModelRouteRule("missing", ("complex",)),),
     )
 
     with pytest.raises(ValueError, match="unknown routes"):
@@ -160,9 +156,7 @@ def test_config_routing_does_not_call_unselected_provider():
 
     config = ModelRoutingConfig(
         default_route="fast",
-        rules=(
-            ModelRouteRule("advanced", ("complex",)),
-        ),
+        rules=(ModelRouteRule("advanced", ("complex",)),),
     )
 
     router = ModelRouter(
@@ -172,5 +166,61 @@ def test_config_routing_does_not_call_unselected_provider():
 
     router.next_step("A simple task", [], [])
 
+    assert fast.calls == 1
+    assert advanced.calls == 0
+
+
+def test_json_loaded_config_routes_to_correct_provider():
+    fast = FakeProvider("Fast response")
+    advanced = FakeProvider("Advanced response")
+
+    original = ModelRoutingConfig(
+        default_route="fast",
+        rules=(
+            ModelRouteRule(
+                "advanced",
+                ("research", "complex"),
+                priority=10,
+            ),
+        ),
+    )
+
+    encoded = json.dumps(original.to_dict())
+    decoded = json.loads(encoded)
+    restored = ModelRoutingConfig.from_dict(decoded)
+
+    router = ModelRouter(
+        {"fast": fast, "advanced": advanced},
+        config=restored,
+    )
+
+    result = router.next_step("Research a complex topic", [], [])
+
+    assert result == FinalAnswer("Advanced response")
+    assert fast.calls == 0
+    assert advanced.calls == 1
+
+
+def test_json_loaded_config_preserves_default_route():
+    fast = FakeProvider("Fast response")
+    advanced = FakeProvider("Advanced response")
+
+    original = ModelRoutingConfig(
+        default_route="fast",
+        rules=(ModelRouteRule("advanced", ("complex",)),),
+    )
+
+    restored = ModelRoutingConfig.from_dict(
+        json.loads(json.dumps(original.to_dict()))
+    )
+
+    router = ModelRouter(
+        {"fast": fast, "advanced": advanced},
+        config=restored,
+    )
+
+    result = router.next_step("Write a greeting", [], [])
+
+    assert result == FinalAnswer("Fast response")
     assert fast.calls == 1
     assert advanced.calls == 0
