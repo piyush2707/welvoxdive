@@ -132,11 +132,13 @@ def test_entry_limit_truncates_scan(workspace):
 
 def test_counts_symbolic_links_without_following_them(
     workspace,
-    tmp_path,
+    tmp_path_factory,
 ):
-    outside = tmp_path / "outside"
-    outside.mkdir()
-    (outside / "secret.txt").write_text("secret", encoding="utf-8")
+    outside = tmp_path_factory.mktemp("outside-directory")
+    (outside / "secret.txt").write_text(
+        "secret",
+        encoding="utf-8",
+    )
 
     link = workspace.root / "linked-folder"
 
@@ -155,15 +157,16 @@ def test_counts_symbolic_links_without_following_them(
 
 def test_counts_file_symlinks_without_following_them(
     workspace,
-    tmp_path,
+    tmp_path_factory,
 ):
-    outside = tmp_path / "outside.txt"
-    outside.write_text("secret", encoding="utf-8")
+    outside = tmp_path_factory.mktemp("outside-file")
+    target = outside / "secret.txt"
+    target.write_text("secret", encoding="utf-8")
 
     link = workspace.root / "linked.txt"
 
     try:
-        link.symlink_to(outside)
+        link.symlink_to(target)
     except (OSError, NotImplementedError):
         pytest.skip("File symlinks are unavailable.")
 
@@ -191,9 +194,11 @@ def test_rejects_unsafe_path(workspace):
         get_workspace_stats(workspace, "../outside")
 
 
-def test_rejects_symbolic_link_as_scan_root(workspace, tmp_path):
-    outside = tmp_path / "outside"
-    outside.mkdir()
+def test_rejects_symbolic_link_as_scan_root(
+    workspace,
+    tmp_path_factory,
+):
+    outside = tmp_path_factory.mktemp("outside-root")
 
     link = workspace.root / "linked"
 
