@@ -2,11 +2,7 @@
 
 from welvoxdive.engine import Agent, RunState
 from welvoxdive.permissions import PermissionLevel, PermissionPolicy
-from welvoxdive.providers import (
-    FinalAnswer,
-    ModelRouter,
-    Provider,
-)
+from welvoxdive.providers import FinalAnswer, ModelRouter, Provider
 from welvoxdive.tools import ToolRegistry
 
 
@@ -101,6 +97,20 @@ def test_agent_router_receives_current_task_context():
 
 def test_agent_reports_unknown_model_route():
     router = ModelRouter(
-        {"primary": FakeProvider("Primary")},
+        {
+            "primary": FakeProvider("Primary"),
+            "backup": FakeProvider("Backup"),
+        },
         selector=lambda goal, tools, history: "missing",
     )
+
+    agent = Agent(
+        router,
+        ToolRegistry(),
+        PermissionPolicy(PermissionLevel.CHAT_ONLY),
+    )
+
+    result = agent.run("Inspect the project")
+
+    assert result.state is RunState.ERROR
+    assert "unknown route" in result.message
