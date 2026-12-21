@@ -12,33 +12,24 @@ from welvoxdive.providers.routing_config import (
 
 
 def test_default_route_when_no_rule_matches():
-    config = ModelRoutingConfig(
-        default_route="fast",
-        rules=(ModelRouteRule("smart", ("complex",)),),
-    )
-    assert config.select_route("Write a short greeting") == "fast"
+    config = ModelRoutingConfig("fast", (ModelRouteRule("smart", ("complex",)),))
+    assert config.select_route("Write a greeting") == "fast"
 
 
 def test_matching_keyword_selects_route():
-    config = ModelRoutingConfig(
-        default_route="fast",
-        rules=(ModelRouteRule("smart", ("complex",)),),
-    )
+    config = ModelRoutingConfig("fast", (ModelRouteRule("smart", ("complex",)),))
     assert config.select_route("This is a complex task") == "smart"
 
 
 def test_keyword_matching_is_case_insensitive():
-    config = ModelRoutingConfig(
-        default_route="fast",
-        rules=(ModelRouteRule("smart", ("RESEARCH",)),),
-    )
+    config = ModelRoutingConfig("fast", (ModelRouteRule("smart", ("RESEARCH",)),))
     assert config.select_route("Research this topic") == "smart"
 
 
 def test_highest_priority_rule_wins():
     config = ModelRoutingConfig(
-        default_route="fast",
-        rules=(
+        "fast",
+        (
             ModelRouteRule("standard", ("code",), priority=1),
             ModelRouteRule("advanced", ("code",), priority=10),
         ),
@@ -48,8 +39,8 @@ def test_highest_priority_rule_wins():
 
 def test_first_rule_wins_when_priorities_are_equal():
     config = ModelRoutingConfig(
-        default_route="fast",
-        rules=(
+        "fast",
+        (
             ModelRouteRule("first", ("code",), priority=5),
             ModelRouteRule("second", ("code",), priority=5),
         ),
@@ -69,20 +60,29 @@ def test_rule_rejects_invalid_route(route):
         ModelRouteRule(route, ("code",))
 
 
-@pytest.mark.parametrize("keywords", [(), [], ("",), ("code", 123)])
+@pytest.mark.parametrize(
+    "keywords",
+    [(), [], ("",), ("code", 123)],
+)
 def test_rule_rejects_invalid_keywords(keywords):
     with pytest.raises((ValueError, TypeError)):
         ModelRouteRule("smart", keywords)
 
 
-def test_rule_rejects_boolean_priority():
+@pytest.mark.parametrize("priority", [True, False, 1.5, "5", None])
+def test_rule_rejects_invalid_priority(priority):
     with pytest.raises(ValueError):
-        ModelRouteRule("smart", ("code",), priority=True)
+        ModelRouteRule("smart", ("code",), priority=priority)
 
 
 def test_config_rejects_invalid_default_route():
     with pytest.raises(ValueError):
         ModelRoutingConfig(" ", ())
+
+
+def test_config_normalizes_default_route():
+    config = ModelRoutingConfig(" fast ", ())
+    assert config.default_route == "fast"
 
 
 def test_config_rejects_non_tuple_rules():
@@ -95,18 +95,17 @@ def test_config_rejects_invalid_rule_entries():
         ModelRoutingConfig("fast", ("not a rule",))
 
 
-def test_select_route_rejects_non_string_goal():
+@pytest.mark.parametrize("goal", [None, 123, [], {}])
+def test_select_route_rejects_non_string_goal(goal):
     config = ModelRoutingConfig("fast", ())
     with pytest.raises(TypeError):
-        config.select_route(None)
+        config.select_route(goal)
 
 
 def test_to_dict_exports_json_compatible_data():
     config = ModelRoutingConfig(
-        default_route="fast",
-        rules=(
-            ModelRouteRule("smart", ("code", "research"), priority=5),
-        ),
+        "fast",
+        (ModelRouteRule("smart", ("code", "research"), priority=5),),
     )
 
     assert config.to_dict() == {
@@ -142,9 +141,7 @@ def test_from_dict_creates_configuration():
 def test_from_dict_defaults_missing_priority_to_zero():
     config = ModelRoutingConfig.from_dict({
         "default_route": "fast",
-        "rules": [
-            {"route": "smart", "keywords": ["code"]}
-        ],
+        "rules": [{"route": "smart", "keywords": ["code"]}],
     })
 
     assert config.rules[0].priority == 0
@@ -152,15 +149,14 @@ def test_from_dict_defaults_missing_priority_to_zero():
 
 def test_from_dict_round_trip_preserves_configuration():
     original = ModelRoutingConfig(
-        default_route="fast",
-        rules=(
+        "fast",
+        (
             ModelRouteRule("smart", ("code",), priority=10),
             ModelRouteRule("balanced", ("research",), priority=5),
         ),
     )
 
     restored = ModelRoutingConfig.from_dict(original.to_dict())
-
     assert restored == original
 
 
@@ -230,30 +226,31 @@ def test_from_dict_rejects_invalid_keywords_container():
         })
 
 
-def test_from_dict_rejects_invalid_priority():
+@pytest.mark.parametrize("priority", [True, 1.5, "5", None])
+def test_from_dict_rejects_invalid_priority(priority):
     with pytest.raises(ValueError):
         ModelRoutingConfig.from_dict({
             "default_route": "fast",
             "rules": [{
                 "route": "smart",
                 "keywords": ["code"],
-                "priority": True,
+                "priority": priority,
             }],
         })
 
 
 def test_config_survives_json_serialization_round_trip():
     original = ModelRoutingConfig(
-        default_route="fast",
-        rules=(
+        "fast",
+        (
             ModelRouteRule("advanced", ("research", "complex"), priority=10),
             ModelRouteRule("balanced", ("code",), priority=5),
         ),
     )
 
-    encoded = json.dumps(original.to_dict())
-    decoded = json.loads(encoded)
-    restored = ModelRoutingConfig.from_dict(decoded)
+    restored = ModelRoutingConfig.from_dict(
+        json.loads(json.dumps(original.to_dict()))
+    )
 
     assert restored == original
     assert restored.select_route("Research a complex topic") == "advanced"
@@ -267,3 +264,14 @@ def test_json_round_trip_preserves_default_route():
     )
 
     assert restored.select_route("A simple task") == "fast"
+
+
+def test_from_dict_accepts_tuple_rules():
+    config = ModelRoutingConfig.from_dict({
+        "default_route": "fast",
+        "rules": (
+            {"route": "smart", "keywords": ("code",)},
+        ),
+    })
+
+    assert config.select_route("Write code") == "smart"
