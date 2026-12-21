@@ -1,3 +1,4 @@
+
 """AI provider interface and implementations."""
 
 from .anthropic import AnthropicProvider
@@ -10,6 +11,7 @@ from .base import (
     StepRecord,
     ToolCall,
 )
+from .fallback import FallbackProvider
 from .mock import MockCall, MockProvider
 from .openai_compatible import (
     OpenAICompatibleProvider,
@@ -20,6 +22,7 @@ from .local import LocalModelProvider
 
 __all__ = [
     "AnthropicProvider",
+    "FallbackProvider",
     "FinalAnswer",
     "LocalModelProvider",
     "MockCall",
