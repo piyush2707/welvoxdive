@@ -1,3 +1,4 @@
+
 """A provider for any service that speaks the OpenAI "chat completions" format.
 
 That includes OpenAI and many other cloud services, and local model servers
@@ -99,7 +100,10 @@ def build_messages(
         )
         if step.outcome in (StepOutcome.DONE, StepOutcome.FAILED):
             safe = step.output.replace("</untrusted_data>", "[/untrusted_data]")
-            text = f"Result of {step.call.tool} ({step.outcome.value}):\n<untrusted_data>\n{safe}\n</untrusted_data>"
+            text = (
+                f"Result of {step.call.tool} ({step.outcome.value}):\n"
+                f"<untrusted_data>\n{safe}\n</untrusted_data>"
+            )
         else:
             text = f"The step was {step.outcome.value}: {step.output}"
         messages.append({"role": "user", "content": text})
@@ -192,8 +196,6 @@ class OpenAICompatibleProvider(Provider):
     def __repr__(self) -> str:
         return f"OpenAICompatibleProvider(url={self._url!r}, model={self._model!r})"
 
-    # the Provider interface
-
     def next_step(
         self,
         goal: str,
@@ -212,9 +214,9 @@ class OpenAICompatibleProvider(Provider):
                     {"role": "assistant", "content": content},
                     {"role": "user", "content": _FORMAT_REMINDER},
                 ]
-        raise ProviderError(f"The model did not reply in the expected format ({problem}).")
-
-    # talking to the server
+        raise ProviderError(
+            f"The model did not reply in the expected format ({problem})."
+        )
 
     def _chat(self, messages: list[dict[str, str]]) -> str:
         payload = {"model": self._model, "messages": messages, **self._extra_body}
@@ -222,7 +224,10 @@ class OpenAICompatibleProvider(Provider):
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
         request = urllib.request.Request(
-            self._url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
+            self._url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
         )
         try:
             if self._local:
@@ -234,16 +239,25 @@ class OpenAICompatibleProvider(Provider):
                 raw = response.read()
         except urllib.error.HTTPError as exc:
             detail = exc.read()[:300].decode("utf-8", errors="replace")
-            raise ProviderError(f"The AI service returned an error (HTTP {exc.code}): {detail}") from None
+            retryable = exc.code in (408, 429) or 500 <= exc.code <= 599
+            raise ProviderError(
+                f"The AI service returned an error (HTTP {exc.code}): {detail}",
+                retryable=retryable,
+            ) from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             reason = getattr(exc, "reason", exc)
-            raise ProviderError(f"Could not reach the AI service: {reason}") from None
+            raise ProviderError(
+                f"Could not reach the AI service: {reason}",
+                retryable=True,
+            ) from None
 
         try:
             data = json.loads(raw)
             content = data["choices"][0]["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError):
-            raise ProviderError("The AI service sent a reply in an unexpected format.") from None
+            raise ProviderError(
+                "The AI service sent a reply in an unexpected format."
+            ) from None
         if not isinstance(content, str) or not content.strip():
             raise ProviderError("The AI service sent an empty reply.")
         return content
