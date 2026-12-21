@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -76,3 +77,86 @@ class ModelRoutingConfig:
 
         selected = max(matches, key=lambda rule: rule.priority)
         return selected.route
+
+    def to_dict(self) -> dict[str, Any]:
+        """Export the configuration as JSON-compatible data."""
+
+        return {
+            "default_route": self.default_route,
+            "rules": [
+                {
+                    "route": rule.route,
+                    "keywords": list(rule.keywords),
+                    "priority": rule.priority,
+                }
+                for rule in self.rules
+            ],
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> ModelRoutingConfig:
+        """Create a validated configuration from mapping data."""
+
+        if not isinstance(data, Mapping):
+            raise TypeError("Configuration data must be a mapping.")
+
+        allowed_keys = {"default_route", "rules"}
+        unknown_keys = set(data) - allowed_keys
+
+        if unknown_keys:
+            names = ", ".join(sorted(str(key) for key in unknown_keys))
+            raise ValueError(f"Unknown configuration fields: {names}")
+
+        if "default_route" not in data or "rules" not in data:
+            raise ValueError(
+                "Configuration requires default_route and rules."
+            )
+
+        raw_rules = data["rules"]
+
+        if not isinstance(raw_rules, (list, tuple)):
+            raise ValueError("Configuration rules must be a list or tuple.")
+
+        rules = []
+
+        for index, raw_rule in enumerate(raw_rules):
+            if not isinstance(raw_rule, Mapping):
+                raise TypeError(
+                    f"Rule at index {index} must be a mapping."
+                )
+
+            allowed_rule_keys = {"route", "keywords", "priority"}
+            unknown_rule_keys = set(raw_rule) - allowed_rule_keys
+
+            if unknown_rule_keys:
+                names = ", ".join(
+                    sorted(str(key) for key in unknown_rule_keys)
+                )
+                raise ValueError(
+                    f"Unknown fields in rule {index}: {names}"
+                )
+
+            if "route" not in raw_rule or "keywords" not in raw_rule:
+                raise ValueError(
+                    f"Rule at index {index} requires route and keywords."
+                )
+
+            keywords = raw_rule["keywords"]
+
+            if not isinstance(keywords, (list, tuple)):
+                raise ValueError(
+                    f"Keywords in rule {index} must be a list or tuple."
+                )
+
+            rules.append(
+                ModelRouteRule(
+                    route=raw_rule["route"],
+                    keywords=tuple(keywords),
+                    priority=raw_rule.get("priority", 0),
+                )
+            )
+
+        return cls(
+            default_route=data["default_route"],
+            rules=tuple(rules),
+        )
