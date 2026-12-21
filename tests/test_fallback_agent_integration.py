@@ -9,6 +9,7 @@ from welvoxdive.providers import (
     Provider,
     ProviderError,
 )
+from welvoxdive.recovery import RecoveryPolicy
 from welvoxdive.tools import ToolRegistry
 
 
@@ -61,6 +62,7 @@ def test_agent_stops_when_all_fallback_providers_fail():
         router,
         ToolRegistry(),
         PermissionPolicy(PermissionLevel.CHAT_ONLY),
+        recovery_policy=RecoveryPolicy(max_provider_retries=0),
     )
 
     result = agent.run("Complete a simple task")
