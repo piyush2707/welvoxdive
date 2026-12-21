@@ -1,3 +1,4 @@
+
 """The agent loop with permission checks and optional task verification."""
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from .providers.base import (
     StepRecord,
     ToolCall,
 )
+from .recovery import RecoveryPolicy
 from .tools import ToolRegistry, UnknownToolError
 from .verification import TaskVerifier, VerificationResult
 
@@ -65,9 +67,15 @@ class Agent:
         on_event: Optional[EventHandler] = None,
         max_steps: int = 20,
         verifier: Optional[TaskVerifier] = None,
+        recovery_policy: Optional[RecoveryPolicy] = None,
     ) -> None:
         if max_steps < 1:
             raise ValueError("max_steps must be at least 1.")
+
+        if recovery_policy is not None and not isinstance(
+            recovery_policy, RecoveryPolicy
+        ):
+            raise TypeError("recovery_policy must be a RecoveryPolicy.")
 
         self._provider = provider
         self._tools = tools
@@ -76,6 +84,7 @@ class Agent:
         self._on_event = on_event
         self._max_steps = max_steps
         self._verifier = verifier
+        self._recovery_policy = recovery_policy or RecoveryPolicy()
         self._stop = threading.Event()
         self._run_lock = threading.Lock()
 
@@ -148,17 +157,40 @@ class Agent:
 
             emit(RunState.THINKING, "Working out the next step.")
 
-            try:
-                reply = self._provider.next_step(
-                    goal,
-                    self._tools.specs(),
-                    tuple(steps),
-                )
-            except Exception as exc:
-                return finish(
-                    RunState.ERROR,
-                    f"The AI provider failed: {exc}",
-                )
+            retries_used = 0
+
+            while True:
+                try:
+                    reply = self._provider.next_step(
+                        goal,
+                        self._tools.specs(),
+                        tuple(steps),
+                    )
+                    break
+                except Exception as exc:
+                    if not self._recovery_policy.should_retry(
+                        exc,
+                        retries_used,
+                    ):
+                        return finish(
+                            RunState.ERROR,
+                            f"The AI provider failed: {exc}",
+                        )
+
+                    retries_used += 1
+
+                    if self.stopped:
+                        return finish(
+                            RunState.STOPPED,
+                            "Stopped by the user.",
+                        )
+
+                    emit(
+                        RunState.THINKING,
+                        "Temporary provider failure; retrying "
+                        f"({retries_used}/"
+                        f"{self._recovery_policy.max_provider_retries}).",
+                    )
 
             if self.stopped:
                 return finish(RunState.STOPPED, "Stopped by the user.")
