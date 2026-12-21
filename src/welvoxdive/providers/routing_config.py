@@ -60,25 +60,50 @@ class ModelRoutingConfig:
 
         object.__setattr__(self, "default_route", self.default_route.strip())
 
-    def select_route(self, goal: str) -> str:
-        """Select the highest-priority matching route."""
+    def explain_route(self, goal: str) -> dict[str, Any]:
+        """Explain which route matches a goal and why."""
 
         if not isinstance(goal, str):
             raise TypeError("Goal must be a string.")
 
         normalized_goal = goal.lower()
 
-        matches = [
-            rule
-            for rule in self.rules
-            if any(keyword in normalized_goal for keyword in rule.keywords)
-        ]
+        matches = []
+
+        for rule in self.rules:
+            matched_keywords = tuple(
+                keyword
+                for keyword in rule.keywords
+                if keyword in normalized_goal
+            )
+
+            if matched_keywords:
+                matches.append((rule, matched_keywords))
 
         if not matches:
-            return self.default_route
+            return {
+                "route": self.default_route,
+                "matched_keywords": [],
+                "priority": None,
+                "used_default": True,
+            }
 
-        selected = max(matches, key=lambda rule: rule.priority)
-        return selected.route
+        selected_rule, matched_keywords = max(
+            matches,
+            key=lambda item: item[0].priority,
+        )
+
+        return {
+            "route": selected_rule.route,
+            "matched_keywords": list(matched_keywords),
+            "priority": selected_rule.priority,
+            "used_default": False,
+        }
+
+    def select_route(self, goal: str) -> str:
+        """Select the highest-priority matching route."""
+
+        return self.explain_route(goal)["route"]
 
     def to_dict(self) -> dict[str, Any]:
         """Export the configuration as JSON-compatible data."""
