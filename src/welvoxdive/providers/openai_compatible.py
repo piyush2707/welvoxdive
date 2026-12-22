@@ -234,7 +234,7 @@ class OpenAICompatibleProvider(Provider):
             and not _is_local(parsed.hostname)
         ):
             raise ValueError(
-                "Refusing to send an API key over plain HTTP "
+                "Refusing to send an API key over plain http "
                 "to a remote server."
             )
 
