@@ -119,6 +119,7 @@ class AnthropicProvider(Provider):
             )
 
         self._url = base_url.rstrip("/") + "/messages"
+        self._safe_url = f"{parsed.scheme}://{parsed.netloc}"
         self._model = model.strip()
         self._api_key = api_key.strip()
         self._timeout = float(timeout)
@@ -157,7 +158,7 @@ class AnthropicProvider(Provider):
     def __repr__(self) -> str:
         return (
             f"AnthropicProvider(model={self._model!r}, "
-            f"url={self._url!r})"
+            f"url={self._safe_url!r})"
         )
 
     def next_step(
