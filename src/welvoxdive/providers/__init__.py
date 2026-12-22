@@ -1,3 +1,4 @@
+
 """AI provider interface and implementations."""
 
 from .anthropic import AnthropicProvider
@@ -10,6 +11,7 @@ from .base import (
     StepRecord,
     ToolCall,
 )
+from .circuit_breaker import CircuitBreakerProvider
 from .fallback import FallbackProvider
 from .local import LocalModelProvider
 from .mock import MockCall, MockProvider
@@ -23,6 +25,7 @@ from .routing_config import ModelRouteRule, ModelRoutingConfig
 
 __all__ = [
     "AnthropicProvider",
+    "CircuitBreakerProvider",
     "FallbackProvider",
     "FinalAnswer",
     "LocalModelProvider",
