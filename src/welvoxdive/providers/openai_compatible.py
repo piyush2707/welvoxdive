@@ -1,3 +1,4 @@
+
 """Security-hardened OpenAI-compatible AI provider.
 
 Supports Groq, OpenAI-compatible cloud APIs and local model servers.
@@ -191,6 +192,28 @@ def parse_reply(text: str) -> Reply:
     raise ValueError("'action' must be 'tool' or 'answer'")
 
 
+def _validate_timeout(timeout: object) -> float:
+    """Validate a timeout without allowing huge integers to overflow."""
+
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+    ):
+        raise ValueError("timeout must be a positive finite number.")
+
+    try:
+        timeout_value = float(timeout)
+    except (OverflowError, ValueError):
+        raise ValueError(
+            "timeout must be a positive finite number."
+        ) from None
+
+    if not math.isfinite(timeout_value) or timeout_value <= 0:
+        raise ValueError("timeout must be a positive finite number.")
+
+    return timeout_value
+
+
 class OpenAICompatibleProvider(Provider):
     """Connect to an OpenAI-compatible chat completions API."""
 
@@ -255,13 +278,7 @@ class OpenAICompatibleProvider(Provider):
         if not isinstance(model, str) or not model.strip():
             raise ValueError("A model name is required.")
 
-        if (
-            not isinstance(timeout, (int, float))
-            or isinstance(timeout, bool)
-            or not math.isfinite(timeout)
-            or timeout <= 0
-        ):
-            raise ValueError("timeout must be a positive finite number.")
+        timeout_value = _validate_timeout(timeout)
 
         if (
             not isinstance(format_retries, int)
@@ -304,7 +321,7 @@ class OpenAICompatibleProvider(Provider):
         self._local = _is_local(hostname)
         self._model = model.strip()
         self._api_key = api_key.strip() if api_key else None
-        self._timeout = float(timeout)
+        self._timeout = timeout_value
         self._format_retries = format_retries
         self._extra_body = dict(extra_body or {})
 
