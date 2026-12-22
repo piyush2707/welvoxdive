@@ -1,3 +1,4 @@
+
 """Unified registration for WelvoxDive workspace tools."""
 
 from __future__ import annotations
@@ -9,6 +10,9 @@ from .filesystem import (
 from .tools import Tool, ToolRegistry
 from .workspace_inspection import (
     create_workspace_inspection_tool,
+)
+from .workspace_search import (
+    create_workspace_search_tool,
 )
 
 
@@ -23,6 +27,7 @@ def create_workspace_toolkit(
     return (
         *create_workspace_tools(workspace),
         create_workspace_inspection_tool(workspace),
+        create_workspace_search_tool(workspace),
     )
 
 
