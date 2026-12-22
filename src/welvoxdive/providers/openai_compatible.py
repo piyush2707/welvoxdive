@@ -208,11 +208,26 @@ class OpenAICompatibleProvider(Provider):
         if not isinstance(base_url, str) or not base_url.strip():
             raise ValueError("A valid base_url is required.")
 
-        parsed = urlparse(base_url)
+        if any(
+            ord(char) <= 32 or ord(char) == 127
+            for char in base_url
+        ):
+            raise ValueError(
+                "base_url must not contain whitespace or control characters."
+            )
+
+        try:
+            parsed = urlparse(base_url)
+            hostname = parsed.hostname
+            port = parsed.port
+        except ValueError:
+            raise ValueError(
+                "base_url contains an invalid host or port."
+            ) from None
 
         if (
             parsed.scheme not in ("http", "https")
-            or not parsed.hostname
+            or not hostname
             or parsed.username is not None
             or parsed.password is not None
             or parsed.query
@@ -223,15 +238,13 @@ class OpenAICompatibleProvider(Provider):
                 "embedded credentials, query parameters or fragments."
             )
 
-        try:
-            parsed.port
-        except ValueError:
-            raise ValueError("base_url contains an invalid port.") from None
+        if port is not None and not 1 <= port <= 65535:
+            raise ValueError("base_url contains an invalid port.")
 
         if (
             api_key
             and parsed.scheme == "http"
-            and not _is_local(parsed.hostname)
+            and not _is_local(hostname)
         ):
             raise ValueError(
                 "Refusing to send an API key over plain http "
@@ -276,7 +289,7 @@ class OpenAICompatibleProvider(Provider):
             raise ValueError("api_key must be a non-empty string or None.")
 
         self._url = base_url.rstrip("/") + "/chat/completions"
-        self._local = _is_local(parsed.hostname)
+        self._local = _is_local(hostname)
         self._model = model.strip()
         self._api_key = api_key.strip() if api_key else None
         self._timeout = float(timeout)
