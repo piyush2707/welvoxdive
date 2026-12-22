@@ -80,6 +80,12 @@ def _reject_duplicate_json_keys(
     return result
 
 
+def _reject_nonstandard_json_constant(value: str) -> Any:
+    """Reject NaN and Infinity, which are not standard JSON values."""
+
+    raise ValueError(f"non-standard JSON constant: {value}")
+
+
 def _is_local(host: Optional[str]) -> bool:
     return (host or "").lower() in _LOCAL_HOSTS
 
@@ -163,7 +169,8 @@ def parse_reply(text: str) -> Reply:
         raise ValueError("no JSON object found")
 
     decoder = json.JSONDecoder(
-        object_pairs_hook=_reject_duplicate_json_keys
+        object_pairs_hook=_reject_duplicate_json_keys,
+        parse_constant=_reject_nonstandard_json_constant,
     )
 
     try:
