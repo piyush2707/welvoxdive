@@ -1,9 +1,10 @@
 
-"""Native provider for the Anthropic Messages API."""
+"""Security-hardened native provider for the Anthropic Messages API."""
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import urllib.error
 import urllib.request
@@ -11,13 +12,13 @@ from typing import Optional, Sequence
 from urllib.parse import urlparse
 
 from ..tools import ToolSpec
-from .base import (
-    Provider,
-    ProviderError,
-    Reply,
-    StepRecord,
-)
+from .base import Provider, ProviderError, Reply, StepRecord
 from .openai_compatible import build_messages, parse_reply
+
+
+MAX_RESPONSE_BYTES = 1_048_576
+MAX_ERROR_DETAIL_BYTES = 300
+MAX_FORMAT_RETRIES = 5
 
 
 class AnthropicProvider(Provider):
@@ -35,12 +36,30 @@ class AnthropicProvider(Provider):
         max_tokens: int = 1024,
         format_retries: int = 1,
     ) -> None:
+        if not isinstance(base_url, str) or not base_url.strip():
+            raise ValueError("A valid base_url is required.")
+
         parsed = urlparse(base_url)
 
-        if parsed.scheme != "https" or not parsed.hostname:
+        if (
+            parsed.scheme != "https"
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+        ):
             raise ValueError(
-                "Anthropic API base_url must use HTTPS."
+                "Anthropic API base_url must use HTTPS and must not "
+                "contain embedded credentials, query parameters or fragments."
             )
+
+        try:
+            parsed.port
+        except ValueError:
+            raise ValueError(
+                "Anthropic API base_url contains an invalid port."
+            ) from None
 
         if not isinstance(model, str) or not model.strip():
             raise ValueError("A model name is required.")
@@ -48,30 +67,39 @@ class AnthropicProvider(Provider):
         if not isinstance(api_key, str) or not api_key.strip():
             raise ValueError("An Anthropic API key is required.")
 
-        if timeout <= 0:
-            raise ValueError("timeout must be positive.")
+        if (
+            not isinstance(timeout, (int, float))
+            or isinstance(timeout, bool)
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError(
+                "timeout must be a positive finite number."
+            )
 
         if (
             not isinstance(max_tokens, int)
             or isinstance(max_tokens, bool)
             or max_tokens < 1
         ):
-            raise ValueError("max_tokens must be a positive integer.")
+            raise ValueError(
+                "max_tokens must be a positive integer."
+            )
 
         if (
             not isinstance(format_retries, int)
             or isinstance(format_retries, bool)
-            or format_retries < 0
-            or format_retries > 5
+            or not 0 <= format_retries <= MAX_FORMAT_RETRIES
         ):
             raise ValueError(
-                "format_retries must be an integer between 0 and 5."
+                f"format_retries must be between 0 and "
+                f"{MAX_FORMAT_RETRIES}."
             )
 
         self._url = base_url.rstrip("/") + "/messages"
         self._model = model.strip()
         self._api_key = api_key.strip()
-        self._timeout = timeout
+        self._timeout = float(timeout)
         self._max_tokens = max_tokens
         self._format_retries = format_retries
 
@@ -86,13 +114,16 @@ class AnthropicProvider(Provider):
         """Create a provider using an environment variable for the API key."""
 
         if not isinstance(api_key_env, str) or not api_key_env.strip():
-            raise ValueError("An API key environment variable name is required.")
+            raise ValueError(
+                "An API key environment variable name is required."
+            )
 
         api_key = os.environ.get(api_key_env)
 
         if not api_key:
             raise ProviderError(
-                f"Set the {api_key_env} environment variable to your API key."
+                f"Set the {api_key_env} environment variable "
+                "to your API key."
             )
 
         return cls(
@@ -144,12 +175,20 @@ class AnthropicProvider(Provider):
             f"({problem})."
         )
 
+    def _redact(self, text: str) -> str:
+        """Remove the configured API key from untrusted error text."""
+
+        if self._api_key:
+            return text.replace(self._api_key, "[REDACTED]")
+
+        return text
+
     def _chat(
         self,
         system_prompt: str,
         messages: list[dict[str, str]],
     ) -> str:
-        """Send one Messages API request and return its text response."""
+        """Send one bounded Messages API request."""
 
         payload = {
             "model": self._model,
@@ -174,13 +213,21 @@ class AnthropicProvider(Provider):
                 request,
                 timeout=self._timeout,
             ) as response:
-                raw = response.read()
+                raw = response.read(MAX_RESPONSE_BYTES + 1)
+
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise ProviderError(
+                    "The Anthropic service response exceeded the "
+                    "maximum allowed size."
+                )
 
         except urllib.error.HTTPError as exc:
-            detail = exc.read()[:300].decode(
-                "utf-8",
-                errors="replace",
-            )
+            detail = exc.read(
+                MAX_ERROR_DETAIL_BYTES
+            ).decode("utf-8", errors="replace")
+
+            detail = self._redact(detail)
+
             retryable = (
                 exc.code in (408, 429)
                 or 500 <= exc.code <= 599
@@ -192,11 +239,9 @@ class AnthropicProvider(Provider):
                 retryable=retryable,
             ) from None
 
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            reason = getattr(exc, "reason", exc)
-
+        except (urllib.error.URLError, TimeoutError, OSError):
             raise ProviderError(
-                f"Could not reach the Anthropic service: {reason}",
+                "Could not reach the Anthropic service.",
                 retryable=True,
             ) from None
 
