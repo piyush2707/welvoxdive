@@ -27,33 +27,48 @@ class FakeOpener:
         return FakeResponse(self.payload)
 
 
+PROVIDERS = [
+    (
+        lambda: OpenAICompatibleProvider(
+            "http://localhost:11434/v1",
+            "test-model",
+        ),
+        "welvoxdive.providers.openai_compatible.build_provider_opener",
+        lambda provider: provider._chat([]),
+    ),
+    (
+        lambda: AnthropicProvider("claude-test", "test-secret"),
+        "welvoxdive.providers.anthropic.build_provider_opener",
+        lambda provider: provider._chat("system", []),
+    ),
+]
+
+
 @pytest.mark.parametrize(
-    "provider_factory,patch_target,call_method,payload",
-    [
-        (
-            lambda: OpenAICompatibleProvider(
-                "http://localhost:11434/v1",
-                "test-model",
-            ),
-            "welvoxdive.providers.openai_compatible.build_provider_opener",
-            lambda provider: provider._chat([]),
-            b'{"choices":[],"choices":[]}',
-        ),
-        (
-            lambda: AnthropicProvider("claude-test", "test-secret"),
-            "welvoxdive.providers.anthropic.build_provider_opener",
-            lambda provider: provider._chat("system", []),
-            b'{"content":[],"content":[]}',
-        ),
-    ],
+    "provider_factory,patch_target,call_method",
+    PROVIDERS,
 )
 def test_provider_rejects_duplicate_response_keys(
     monkeypatch,
     provider_factory,
     patch_target,
     call_method,
-    payload,
 ):
+    payloads = [
+        (
+            b'{"choices":[{"message":{"content":"valid"}}],'
+            b'"choices":[{"message":{"content":"replaced"}}]}'
+        ),
+        (
+            b'{"content":[{"type":"text","text":"valid"}],'
+            b'"content":[{"type":"text","text":"replaced"}]}'
+        ),
+    ]
+
+    payload = payloads[PROVIDERS.index(
+        (provider_factory, patch_target, call_method)
+    )]
+
     monkeypatch.setattr(
         patch_target,
         lambda **kwargs: FakeOpener(payload),
@@ -67,19 +82,31 @@ def test_provider_rejects_duplicate_response_keys(
     "provider_factory,patch_target,call_method,payload",
     [
         (
-            lambda: OpenAICompatibleProvider(
-                "http://localhost:11434/v1",
-                "test-model",
+            PROVIDERS[0][0],
+            PROVIDERS[0][1],
+            PROVIDERS[0][2],
+            (
+                b'{"choices":[{"message":{"content":"valid"}}],'
+                b'"extra":NaN}'
             ),
-            "welvoxdive.providers.openai_compatible.build_provider_opener",
-            lambda provider: provider._chat([]),
-            b'{"choices":[],"extra":NaN}',
         ),
         (
-            lambda: AnthropicProvider("claude-test", "test-secret"),
-            "welvoxdive.providers.anthropic.build_provider_opener",
-            lambda provider: provider._chat("system", []),
-            b'{"content":[],"extra":Infinity}',
+            PROVIDERS[1][0],
+            PROVIDERS[1][1],
+            PROVIDERS[1][2],
+            (
+                b'{"content":[{"type":"text","text":"valid"}],'
+                b'"extra":Infinity}'
+            ),
+        ),
+        (
+            PROVIDERS[0][0],
+            PROVIDERS[0][1],
+            PROVIDERS[0][2],
+            (
+                b'{"choices":[{"message":{"content":"valid"}}],'
+                b'"extra":-Infinity}'
+            ),
         ),
     ],
 )
