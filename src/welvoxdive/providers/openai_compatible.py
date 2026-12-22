@@ -1,19 +1,17 @@
 
-"""A provider for any service that speaks the OpenAI "chat completions" format.
+"""Security-hardened OpenAI-compatible AI provider.
 
-That includes OpenAI and many other cloud services, and local model servers
-such as Ollama (base_url "http://localhost:11434/v1", no API key).
+Supports Groq, OpenAI-compatible cloud APIs and local model servers.
+Uses only Python's standard library.
 
-It uses only Python's standard library. The model is asked to reply with one
-small JSON object: either a tool call or a final answer.
-
-API keys are passed in or read from an environment variable. They are never
-written to files, logs or error messages.
+API keys are kept in memory, never written to files or included in
+error messages. Remote API keys require HTTPS.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import urllib.error
 import urllib.request
@@ -31,7 +29,12 @@ from .base import (
     ToolCall,
 )
 
+
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
+
+MAX_RESPONSE_BYTES = 1_048_576
+MAX_ERROR_DETAIL_BYTES = 300
+MAX_FORMAT_RETRIES = 5
 
 SYSTEM_PROMPT = """\
 You are the planning part of WelvoxDive, an AI agent that helps a user with tasks on their computer.
@@ -60,7 +63,7 @@ _FORMAT_REMINDER = (
 
 
 def _is_local(host: Optional[str]) -> bool:
-    return (host or "") in _LOCAL_HOSTS
+    return (host or "").lower() in _LOCAL_HOSTS
 
 
 def build_messages(
@@ -69,13 +72,21 @@ def build_messages(
     history: Sequence[StepRecord],
 ) -> list[dict[str, str]]:
     """Turn the goal, tools and history into chat messages."""
+
     if tools:
         lines = []
-        for t in tools:
-            line = f"- {t.name}: {t.description}"
-            if t.parameters:
-                line += f" Inputs: {json.dumps(t.parameters, sort_keys=True)}"
+
+        for tool in tools:
+            line = f"- {tool.name}: {tool.description}"
+
+            if tool.parameters:
+                line += (
+                    f" Inputs: "
+                    f"{json.dumps(tool.parameters, sort_keys=True)}"
+                )
+
             lines.append(line)
+
         tool_text = "\n".join(lines)
     else:
         tool_text = "(No tools are available. Answer directly.)"
@@ -84,6 +95,7 @@ def build_messages(
         {"role": "system", "content": SYSTEM_PROMPT + tool_text},
         {"role": "user", "content": f"Task: {goal}"},
     ]
+
     for step in history:
         messages.append(
             {
@@ -98,57 +110,89 @@ def build_messages(
                 ),
             }
         )
+
         if step.outcome in (StepOutcome.DONE, StepOutcome.FAILED):
-            safe = step.output.replace("</untrusted_data>", "[/untrusted_data]")
+            safe = step.output.replace(
+                "</untrusted_data>",
+                "[/untrusted_data]",
+            )
+
             text = (
                 f"Result of {step.call.tool} ({step.outcome.value}):\n"
                 f"<untrusted_data>\n{safe}\n</untrusted_data>"
             )
         else:
-            text = f"The step was {step.outcome.value}: {step.output}"
+            text = (
+                f"The step was {step.outcome.value}: "
+                f"{step.output}"
+            )
+
         messages.append({"role": "user", "content": text})
+
     return messages
 
 
 def parse_reply(text: str) -> Reply:
-    """Read the model's reply. Raises ValueError if it is not in the expected format."""
+    """Parse one JSON action returned by the model."""
+
+    if not isinstance(text, str):
+        raise ValueError("the reply must be text")
+
     cleaned = text.strip()
     start = cleaned.find("{")
+
     if start == -1:
         raise ValueError("no JSON object found")
+
     try:
         data, _ = json.JSONDecoder().raw_decode(cleaned[start:])
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON: {exc.msg}") from None
+
     if not isinstance(data, dict):
         raise ValueError("the reply is not a JSON object")
 
     action = data.get("action")
+
     if action == "answer":
         answer = data.get("text")
+
         if not isinstance(answer, str):
             raise ValueError("an answer needs a 'text' string")
+
         return FinalAnswer(answer)
+
     if action == "tool":
         tool = data.get("tool")
+
         if not isinstance(tool, str) or not tool.strip():
             raise ValueError("a tool call needs a 'tool' name")
+
         params = data.get("params", {})
+
         if not isinstance(params, dict):
             raise ValueError("'params' must be an object")
+
         reason = data.get("reason", "")
+
         if not isinstance(reason, str):
             raise ValueError("'reason' must be a string")
+
         return ToolCall(
             tool=tool.strip(),
             params=params,
             reason=reason,
-            from_untrusted_content=data.get("from_untrusted_content") is True,
+            from_untrusted_content=(
+                data.get("from_untrusted_content") is True
+            ),
         )
+
     raise ValueError("'action' must be 'tool' or 'answer'")
 
 
 class OpenAICompatibleProvider(Provider):
+    """Connect to an OpenAI-compatible chat completions API."""
+
     name = "openai-compatible"
 
     def __init__(
@@ -161,19 +205,82 @@ class OpenAICompatibleProvider(Provider):
         format_retries: int = 1,
         extra_body: Optional[dict[str, Any]] = None,
     ) -> None:
+        if not isinstance(base_url, str) or not base_url.strip():
+            raise ValueError("A valid base_url is required.")
+
         parsed = urlparse(base_url)
-        if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            raise ValueError("base_url must start with http:// or https://")
-        if api_key and parsed.scheme == "http" and not _is_local(parsed.hostname):
-            raise ValueError("Refusing to send an API key over plain http to a remote server.")
-        if not model.strip():
+
+        if (
+            parsed.scheme not in ("http", "https")
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+            or parsed.query
+            or parsed.fragment
+        ):
+            raise ValueError(
+                "base_url must be a valid HTTP(S) URL without "
+                "embedded credentials, query parameters or fragments."
+            )
+
+        try:
+            parsed.port
+        except ValueError:
+            raise ValueError("base_url contains an invalid port.") from None
+
+        if (
+            api_key
+            and parsed.scheme == "http"
+            and not _is_local(parsed.hostname)
+        ):
+            raise ValueError(
+                "Refusing to send an API key over plain HTTP "
+                "to a remote server."
+            )
+
+        if not isinstance(model, str) or not model.strip():
             raise ValueError("A model name is required.")
+
+        if (
+            not isinstance(timeout, (int, float))
+            or isinstance(timeout, bool)
+            or not math.isfinite(timeout)
+            or timeout <= 0
+        ):
+            raise ValueError("timeout must be a positive finite number.")
+
+        if (
+            not isinstance(format_retries, int)
+            or isinstance(format_retries, bool)
+            or not 0 <= format_retries <= MAX_FORMAT_RETRIES
+        ):
+            raise ValueError(
+                f"format_retries must be between 0 and "
+                f"{MAX_FORMAT_RETRIES}."
+            )
+
+        if extra_body is not None and not isinstance(extra_body, dict):
+            raise ValueError("extra_body must be a dictionary.")
+
+        reserved = {"model", "messages"}
+
+        if extra_body and reserved.intersection(extra_body):
+            raise ValueError(
+                "extra_body cannot override protected request fields: "
+                "model or messages."
+            )
+
+        if api_key is not None and (
+            not isinstance(api_key, str) or not api_key.strip()
+        ):
+            raise ValueError("api_key must be a non-empty string or None.")
+
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._local = _is_local(parsed.hostname)
-        self._model = model
-        self._api_key = api_key or None
-        self._timeout = timeout
-        self._format_retries = max(0, format_retries)
+        self._model = model.strip()
+        self._api_key = api_key.strip() if api_key else None
+        self._timeout = float(timeout)
+        self._format_retries = format_retries
         self._extra_body = dict(extra_body or {})
 
     @classmethod
@@ -185,16 +292,31 @@ class OpenAICompatibleProvider(Provider):
         api_key_env: Optional[str] = "OPENAI_API_KEY",
         **kwargs: Any,
     ) -> "OpenAICompatibleProvider":
-        """Read the key from an environment variable. Use api_key_env=None for no key."""
+        """Read the API key from an environment variable."""
+
         key = None
+
         if api_key_env is not None:
+            if not isinstance(api_key_env, str) or not api_key_env.strip():
+                raise ValueError(
+                    "api_key_env must be a non-empty string or None."
+                )
+
             key = os.environ.get(api_key_env)
+
             if not key:
-                raise ProviderError(f"Set the {api_key_env} environment variable to your API key.")
+                raise ProviderError(
+                    f"Set the {api_key_env} environment variable "
+                    "to your API key."
+                )
+
         return cls(base_url, model, key, **kwargs)
 
     def __repr__(self) -> str:
-        return f"OpenAICompatibleProvider(url={self._url!r}, model={self._model!r})"
+        return (
+            f"OpenAICompatibleProvider("
+            f"url={self._url!r}, model={self._model!r})"
+        )
 
     def next_step(
         self,
@@ -204,50 +326,101 @@ class OpenAICompatibleProvider(Provider):
     ) -> Reply:
         messages = build_messages(goal, tools, history)
         problem = "no reply"
+
         for _ in range(1 + self._format_retries):
             content = self._chat(messages)
+
             try:
                 return parse_reply(content)
             except ValueError as exc:
                 problem = str(exc)
+
                 messages = messages + [
                     {"role": "assistant", "content": content},
-                    {"role": "user", "content": _FORMAT_REMINDER},
+                    {
+                        "role": "user",
+                        "content": _FORMAT_REMINDER,
+                    },
                 ]
+
         raise ProviderError(
-            f"The model did not reply in the expected format ({problem})."
+            "The model did not reply in the expected format "
+            f"({problem})."
         )
 
+    def _redact(self, text: str) -> str:
+        """Remove the configured API key from untrusted error text."""
+
+        if self._api_key:
+            return text.replace(self._api_key, "[REDACTED]")
+
+        return text
+
     def _chat(self, messages: list[dict[str, str]]) -> str:
-        payload = {"model": self._model, "messages": messages, **self._extra_body}
+        """Send a bounded request and return the model's text response."""
+
+        payload = {
+            "model": self._model,
+            "messages": messages,
+            **self._extra_body,
+        }
+
         headers = {"Content-Type": "application/json"}
+
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
+
         request = urllib.request.Request(
             self._url,
             data=json.dumps(payload).encode("utf-8"),
             headers=headers,
             method="POST",
         )
+
         try:
             if self._local:
-                opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-                response = opener.open(request, timeout=self._timeout)
+                opener = urllib.request.build_opener(
+                    urllib.request.ProxyHandler({})
+                )
+                response = opener.open(
+                    request,
+                    timeout=self._timeout,
+                )
             else:
-                response = urllib.request.urlopen(request, timeout=self._timeout)
+                response = urllib.request.urlopen(
+                    request,
+                    timeout=self._timeout,
+                )
+
             with response:
-                raw = response.read()
+                raw = response.read(MAX_RESPONSE_BYTES + 1)
+
+            if len(raw) > MAX_RESPONSE_BYTES:
+                raise ProviderError(
+                    "The AI service response exceeded the "
+                    "maximum allowed size."
+                )
+
         except urllib.error.HTTPError as exc:
-            detail = exc.read()[:300].decode("utf-8", errors="replace")
-            retryable = exc.code in (408, 429) or 500 <= exc.code <= 599
+            detail = exc.read(
+                MAX_ERROR_DETAIL_BYTES
+            ).decode("utf-8", errors="replace")
+
+            detail = self._redact(detail)
+            retryable = (
+                exc.code in (408, 429)
+                or 500 <= exc.code <= 599
+            )
+
             raise ProviderError(
-                f"The AI service returned an error (HTTP {exc.code}): {detail}",
+                f"The AI service returned an error "
+                f"(HTTP {exc.code}): {detail}",
                 retryable=retryable,
             ) from None
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            reason = getattr(exc, "reason", exc)
+
+        except (urllib.error.URLError, TimeoutError, OSError):
             raise ProviderError(
-                f"Could not reach the AI service: {reason}",
+                "Could not reach the AI service.",
                 retryable=True,
             ) from None
 
@@ -258,6 +431,10 @@ class OpenAICompatibleProvider(Provider):
             raise ProviderError(
                 "The AI service sent a reply in an unexpected format."
             ) from None
+
         if not isinstance(content, str) or not content.strip():
-            raise ProviderError("The AI service sent an empty reply.")
+            raise ProviderError(
+                "The AI service sent an empty reply."
+            )
+
         return content
