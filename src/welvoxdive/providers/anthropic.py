@@ -1,4 +1,3 @@
-
 """Security-hardened native provider for the Anthropic Messages API."""
 
 from __future__ import annotations
@@ -14,6 +13,7 @@ from urllib.parse import urlparse
 from ..tools import ToolSpec
 from .base import Provider, ProviderError, Reply, StepRecord
 from .http_security import build_provider_opener
+from .json_security import strict_json_loads
 from .openai_compatible import build_messages, parse_reply
 
 
@@ -295,7 +295,7 @@ class AnthropicProvider(Provider):
             ) from None
 
         try:
-            data = json.loads(raw)
+            data = strict_json_loads(raw)
             blocks = data["content"]
 
             if not isinstance(blocks, list):
