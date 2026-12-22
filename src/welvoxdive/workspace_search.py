@@ -233,4 +233,3 @@ def register_workspace_search_tool(
 
     registry.register(tool)
     return tool
-workspace.root
