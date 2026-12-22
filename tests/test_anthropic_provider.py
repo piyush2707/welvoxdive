@@ -30,8 +30,10 @@ class FakeResponse:
         else:
             self.data = json.dumps(payload).encode("utf-8")
 
-    def read(self):
-        return self.data
+    def read(self, size=-1):
+        if size is None or size < 0:
+            return self.data
+        return self.data[:size]
 
     def __enter__(self):
         return self
