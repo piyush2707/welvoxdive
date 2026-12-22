@@ -1,3 +1,4 @@
+
 """Security-hardened native provider for the Anthropic Messages API."""
 
 from __future__ import annotations
@@ -20,6 +21,28 @@ MAX_RESPONSE_BYTES = 1_048_576
 MAX_REQUEST_BYTES = 1_048_576
 MAX_ERROR_DETAIL_BYTES = 300
 MAX_FORMAT_RETRIES = 5
+
+
+def _validate_timeout(timeout: object) -> float:
+    """Validate a timeout without allowing huge integers to overflow."""
+
+    if (
+        not isinstance(timeout, (int, float))
+        or isinstance(timeout, bool)
+    ):
+        raise ValueError("timeout must be a positive finite number.")
+
+    try:
+        timeout_value = float(timeout)
+    except (OverflowError, ValueError):
+        raise ValueError(
+            "timeout must be a positive finite number."
+        ) from None
+
+    if not math.isfinite(timeout_value) or timeout_value <= 0:
+        raise ValueError("timeout must be a positive finite number.")
+
+    return timeout_value
 
 
 class AnthropicProvider(Provider):
@@ -90,15 +113,7 @@ class AnthropicProvider(Provider):
                 "or control characters."
             )
 
-        if (
-            not isinstance(timeout, (int, float))
-            or isinstance(timeout, bool)
-            or not math.isfinite(timeout)
-            or timeout <= 0
-        ):
-            raise ValueError(
-                "timeout must be a positive finite number."
-            )
+        timeout_value = _validate_timeout(timeout)
 
         if (
             not isinstance(max_tokens, int)
@@ -123,7 +138,7 @@ class AnthropicProvider(Provider):
         self._safe_url = f"{parsed.scheme}://{parsed.netloc}"
         self._model = model.strip()
         self._api_key = api_key.strip()
-        self._timeout = float(timeout)
+        self._timeout = timeout_value
         self._max_tokens = max_tokens
         self._format_retries = format_retries
 
