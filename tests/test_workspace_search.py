@@ -1,6 +1,7 @@
 
 import pytest
 
+import welvoxdive.workspace_search as workspace_search_module
 from welvoxdive.filesystem import Workspace, WorkspaceError
 from welvoxdive.permissions import PermissionLevel, PermissionPolicy
 from welvoxdive.actions import ActionKind
@@ -94,7 +95,6 @@ def test_search_skips_binary_files(tmp_path):
 
 
 def test_search_skips_oversized_files(tmp_path):
-    workspace = Workspace(tmp_path)
     (tmp_path / "large.txt").write_text("needle " * 100)
 
     small_workspace = Workspace(tmp_path, max_read_bytes=10)
@@ -128,6 +128,68 @@ def test_search_result_limit_is_respected(tmp_path):
     result = search_workspace(workspace, "needle", max_results=2)
 
     assert len(result.splitlines()) == 2
+
+
+def test_search_stops_after_maximum_files(tmp_path, monkeypatch):
+    workspace = Workspace(tmp_path)
+
+    for name in ("a.txt", "b.txt", "c.txt"):
+        (tmp_path / name).write_text("ordinary content")
+
+    monkeypatch.setattr(
+        workspace_search_module,
+        "MAX_SEARCH_FILES",
+        2,
+    )
+
+    result = search_workspace(workspace, "missing")
+
+    assert result == (
+        "(no matches)\n"
+        "(Search stopped after 2 files.)"
+    )
+
+
+def test_search_does_not_enter_directories_beyond_maximum_depth(
+    tmp_path,
+):
+    workspace = Workspace(tmp_path)
+
+    current = tmp_path
+
+    for index in range(
+        workspace_search_module.MAX_SEARCH_DEPTH + 1
+    ):
+        current = current / f"level{index}"
+        current.mkdir()
+
+    (current / "deep.txt").write_text(
+        "hidden depth needle",
+        encoding="utf-8",
+    )
+
+    result = search_workspace(workspace, "needle")
+
+    assert result == "(no matches)"
+
+
+def test_search_includes_files_at_maximum_depth(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    current = tmp_path
+
+    for index in range(workspace_search_module.MAX_SEARCH_DEPTH):
+        current = current / f"level{index}"
+        current.mkdir()
+
+    (current / "boundary.txt").write_text(
+        "depth boundary needle",
+        encoding="utf-8",
+    )
+
+    result = search_workspace(workspace, "needle")
+
+    assert "boundary.txt:1:" in result
 
 
 def test_search_tool_is_read_only(tmp_path):
