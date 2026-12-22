@@ -54,7 +54,6 @@ def search_workspace(
     results: list[str] = []
     scanned_files = 0
     scan_limited = False
-    depth_limited = False
     access_errors = False
 
     def handle_walk_error(error: OSError) -> None:
@@ -80,8 +79,7 @@ def search_workspace(
             if not (current_path / name).is_symlink()
         )
 
-        if depth >= MAX_SEARCH_DEPTH and directories:
-            depth_limited = True
+        if depth >= MAX_SEARCH_DEPTH:
             directories.clear()
 
         for filename in sorted(filenames):
@@ -160,12 +158,6 @@ def search_workspace(
     if scan_limited:
         output += (
             f"\n(Search stopped after {MAX_SEARCH_FILES} files.)"
-        )
-
-    if depth_limited:
-        output += (
-            f"\n(Some directories were not searched because "
-            f"the maximum depth is {MAX_SEARCH_DEPTH}.)"
         )
 
     if access_errors:
