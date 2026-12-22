@@ -1,4 +1,3 @@
-
 """Security-hardened native provider for the Anthropic Messages API."""
 
 from __future__ import annotations
@@ -15,7 +14,11 @@ from ..tools import ToolSpec
 from .base import Provider, ProviderError, Reply, StepRecord
 from .http_security import build_provider_opener
 from .json_security import strict_json_loads
-from .openai_compatible import build_messages, parse_reply
+from .openai_compatible import (
+    _validate_request_nesting,
+    build_messages,
+    parse_reply,
+)
 
 
 MAX_RESPONSE_BYTES = 1_048_576
@@ -238,11 +241,17 @@ class AnthropicProvider(Provider):
         }
 
         try:
+            _validate_request_nesting(payload)
             body = json.dumps(
                 payload,
                 allow_nan=False,
             ).encode("utf-8")
-        except (ValueError, TypeError, OverflowError, RecursionError):
+        except (
+            ValueError,
+            TypeError,
+            OverflowError,
+            RecursionError,
+        ):
             raise ProviderError(
                 "The Anthropic service request contains invalid JSON values."
             ) from None
