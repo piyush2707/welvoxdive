@@ -1,3 +1,4 @@
+
 """Agent integration tests for the complete workspace toolkit."""
 
 from welvoxdive.engine import Agent, RunState
@@ -71,6 +72,38 @@ def test_agent_lists_workspace_directory_through_toolkit(tmp_path):
     assert "first.txt" in result.steps[0].output
     assert "second.txt" in result.steps[0].output
     assert "documents" in result.steps[0].output
+
+
+def test_agent_searches_workspace_files_through_toolkit(tmp_path):
+    workspace = Workspace(tmp_path)
+
+    (tmp_path / "notes.txt").write_text(
+        "WelvoxDive makes desktop automation intelligent.",
+        encoding="utf-8",
+    )
+    (tmp_path / "other.txt").write_text(
+        "Nothing relevant here.",
+        encoding="utf-8",
+    )
+
+    agent = build_agent(
+        workspace,
+        [
+            ToolCall(
+                "search_workspace_files",
+                {"query": "desktop automation"},
+            ),
+            FinalAnswer("Search completed successfully."),
+        ],
+    )
+
+    result = agent.run("Search for desktop automation")
+
+    assert result.state is RunState.COMPLETED
+    assert len(result.steps) == 1
+    assert result.steps[0].outcome.value == "done"
+    assert "notes.txt:1" in result.steps[0].output
+    assert "desktop automation" in result.steps[0].output
 
 
 def test_agent_requires_approval_before_deleting_workspace_file(tmp_path):
