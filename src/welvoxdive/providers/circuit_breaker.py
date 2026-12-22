@@ -73,7 +73,7 @@ class CircuitBreakerProvider(Provider):
             raise ProviderError(
                 "Provider circuit is open after repeated failures. "
                 "Call reset() before trying again.",
-                retryable=False,
+                retryable=True,
             )
 
         try:
