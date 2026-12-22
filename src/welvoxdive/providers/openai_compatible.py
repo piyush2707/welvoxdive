@@ -1,4 +1,3 @@
-
 """Security-hardened OpenAI-compatible AI provider.
 
 Supports Groq, OpenAI-compatible cloud APIs and local model servers.
@@ -37,6 +36,7 @@ MAX_RESPONSE_BYTES = 1_048_576
 MAX_REQUEST_BYTES = 1_048_576
 MAX_ERROR_DETAIL_BYTES = 300
 MAX_FORMAT_RETRIES = 5
+MAX_JSON_NESTING_DEPTH = 64
 
 
 SYSTEM_PROMPT = """\
@@ -84,6 +84,44 @@ def _reject_nonstandard_json_constant(value: str) -> Any:
     """Reject NaN and Infinity, which are not standard JSON values."""
 
     raise ValueError(f"non-standard JSON constant: {value}")
+
+
+def _validate_json_nesting(
+    text: str,
+    start: int,
+    max_depth: int = MAX_JSON_NESTING_DEPTH,
+) -> None:
+    """Reject JSON structures that exceed the permitted nesting depth."""
+
+    depth = 0
+    in_string = False
+    escaped = False
+
+    for char in text[start:]:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+            continue
+
+        if char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+
+            if depth > max_depth:
+                raise ValueError(
+                    "JSON nesting exceeds the maximum allowed depth"
+                )
+
+        elif char in "]}":
+            depth -= 1
+
+            if depth == 0:
+                return
 
 
 def _is_local(host: Optional[str]) -> bool:
@@ -157,7 +195,7 @@ def build_messages(
 
 
 def parse_reply(text: str) -> Reply:
-    """Parse exactly one JSON action and reject duplicate keys."""
+    """Parse exactly one bounded JSON action and reject duplicate keys."""
 
     if not isinstance(text, str):
         raise ValueError("the reply must be text")
@@ -168,6 +206,8 @@ def parse_reply(text: str) -> Reply:
     if start == -1:
         raise ValueError("no JSON object found")
 
+    _validate_json_nesting(cleaned, start)
+
     decoder = json.JSONDecoder(
         object_pairs_hook=_reject_duplicate_json_keys,
         parse_constant=_reject_nonstandard_json_constant,
@@ -177,7 +217,9 @@ def parse_reply(text: str) -> Reply:
         data, end = decoder.raw_decode(cleaned[start:])
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON: {exc.msg}") from None
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
+        if isinstance(exc, RecursionError):
+            raise ValueError("JSON nesting is too deep") from None
         raise ValueError(str(exc)) from None
 
     if not isinstance(data, dict):
@@ -194,10 +236,11 @@ def parse_reply(text: str) -> Reply:
             break
 
         try:
+            _validate_json_nesting(remainder, candidate_start)
             candidate, _ = decoder.raw_decode(
                 remainder[candidate_start:]
             )
-        except (json.JSONDecodeError, ValueError):
+        except (json.JSONDecodeError, ValueError, RecursionError):
             position = candidate_start + 1
             continue
 
