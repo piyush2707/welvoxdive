@@ -80,6 +80,15 @@ class AnthropicProvider(Provider):
         if not isinstance(api_key, str) or not api_key.strip():
             raise ValueError("An Anthropic API key is required.")
 
+        if any(
+            ord(char) <= 32 or ord(char) == 127
+            for char in api_key
+        ):
+            raise ValueError(
+                "The Anthropic API key must not contain whitespace "
+                "or control characters."
+            )
+
         if (
             not isinstance(timeout, (int, float))
             or isinstance(timeout, bool)
