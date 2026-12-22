@@ -1,4 +1,3 @@
-
 """Security-hardened native provider for the Anthropic Messages API."""
 
 from __future__ import annotations
@@ -8,11 +7,12 @@ import math
 import os
 import urllib.error
 import urllib.request
-from typing import Optional, Sequence
+from typing import Sequence
 from urllib.parse import urlparse
 
 from ..tools import ToolSpec
 from .base import Provider, ProviderError, Reply, StepRecord
+from .http_security import build_provider_opener
 from .openai_compatible import build_messages, parse_reply
 
 
@@ -232,7 +232,9 @@ class AnthropicProvider(Provider):
         )
 
         try:
-            with urllib.request.urlopen(
+            opener = build_provider_opener()
+
+            with opener.open(
                 request,
                 timeout=self._timeout,
             ) as response:
