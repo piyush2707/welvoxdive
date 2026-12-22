@@ -1,7 +1,9 @@
+
 """Tests for public provider package exports."""
 
 from welvoxdive.providers import (
     AnthropicProvider,
+    CircuitBreakerProvider,
     FallbackProvider,
     ModelRouteRule,
     ModelRouter,
@@ -10,6 +12,9 @@ from welvoxdive.providers import (
 )
 from welvoxdive.providers.anthropic import (
     AnthropicProvider as NativeAnthropicProvider,
+)
+from welvoxdive.providers.circuit_breaker import (
+    CircuitBreakerProvider as NativeCircuitBreakerProvider,
 )
 from welvoxdive.providers.fallback import (
     FallbackProvider as NativeFallbackProvider,
@@ -29,6 +34,14 @@ def test_anthropic_provider_is_publicly_importable():
 
 def test_anthropic_provider_is_in_public_exports():
     assert "AnthropicProvider" in __all__
+
+
+def test_circuit_breaker_provider_is_publicly_importable():
+    assert CircuitBreakerProvider is NativeCircuitBreakerProvider
+
+
+def test_circuit_breaker_provider_is_in_public_exports():
+    assert "CircuitBreakerProvider" in __all__
 
 
 def test_fallback_provider_is_publicly_importable():
