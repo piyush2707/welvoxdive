@@ -1,4 +1,3 @@
-
 """Security-hardened OpenAI-compatible AI provider.
 
 Supports Groq, OpenAI-compatible cloud APIs and local model servers.
@@ -28,6 +27,7 @@ from .base import (
     StepRecord,
     ToolCall,
 )
+from .http_security import build_provider_opener
 
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -402,21 +402,12 @@ class OpenAICompatibleProvider(Provider):
         )
 
         try:
-            if self._local:
-                opener = urllib.request.build_opener(
-                    urllib.request.ProxyHandler({})
-                )
-                response = opener.open(
-                    request,
-                    timeout=self._timeout,
-                )
-            else:
-                response = urllib.request.urlopen(
-                    request,
-                    timeout=self._timeout,
-                )
+            opener = build_provider_opener(local=self._local)
 
-            with response:
+            with opener.open(
+                request,
+                timeout=self._timeout,
+            ) as response:
                 raw = response.read(MAX_RESPONSE_BYTES + 1)
 
             if len(raw) > MAX_RESPONSE_BYTES:
