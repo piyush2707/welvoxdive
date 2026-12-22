@@ -1,4 +1,3 @@
-
 """Tests for the native Anthropic Messages API provider."""
 
 import io
@@ -9,7 +8,6 @@ import pytest
 
 from welvoxdive.providers import FinalAnswer, ProviderError, ToolCall
 from welvoxdive.providers.anthropic import AnthropicProvider
-from welvoxdive.tools import ToolSpec
 
 
 SECRET = "sk-ant-test-secret"
@@ -42,6 +40,14 @@ class FakeResponse:
         return False
 
 
+class FakeOpener:
+    def __init__(self, open_function):
+        self.open_function = open_function
+
+    def open(self, request, timeout):
+        return self.open_function(request, timeout)
+
+
 def provider():
     return AnthropicProvider(
         model="claude-test",
@@ -49,18 +55,27 @@ def provider():
     )
 
 
+def install_opener(monkeypatch, open_function):
+    opener = FakeOpener(open_function)
+
+    monkeypatch.setattr(
+        "welvoxdive.providers.anthropic.build_provider_opener",
+        lambda: opener,
+    )
+
+    return opener
+
+
 def install_response(monkeypatch, payload, requests=None):
     if requests is None:
         requests = []
 
-    def fake_urlopen(request, timeout):
+    def fake_open(request, timeout):
         requests.append((request, timeout))
         return FakeResponse(payload)
 
-    monkeypatch.setattr(
-        "welvoxdive.providers.anthropic.urllib.request.urlopen",
-        fake_urlopen,
-    )
+    install_opener(monkeypatch, fake_open)
+
     return requests
 
 
@@ -155,14 +170,11 @@ def test_bad_format_is_retried_once(monkeypatch):
         ),
     ]
 
-    def fake_urlopen(request, timeout):
+    def fake_open(request, timeout):
         requests.append(json.loads(request.data))
         return FakeResponse(responses.pop(0))
 
-    monkeypatch.setattr(
-        "welvoxdive.providers.anthropic.urllib.request.urlopen",
-        fake_urlopen,
-    )
+    install_opener(monkeypatch, fake_open)
 
     result = provider().next_step("Do something", [], [])
 
@@ -209,7 +221,7 @@ def test_http_errors_have_correct_retryability(
     status,
     retryable,
 ):
-    def fake_urlopen(request, timeout):
+    def fake_open(request, timeout):
         raise urllib.error.HTTPError(
             request.full_url,
             status,
@@ -218,10 +230,7 @@ def test_http_errors_have_correct_retryability(
             io.BytesIO(b'{"error":"test"}'),
         )
 
-    monkeypatch.setattr(
-        "welvoxdive.providers.anthropic.urllib.request.urlopen",
-        fake_urlopen,
-    )
+    install_opener(monkeypatch, fake_open)
 
     with pytest.raises(ProviderError) as info:
         provider().next_step("Do something", [], [])
@@ -232,13 +241,10 @@ def test_http_errors_have_correct_retryability(
 
 
 def test_network_error_is_retryable(monkeypatch):
-    def fake_urlopen(request, timeout):
+    def fake_open(request, timeout):
         raise urllib.error.URLError("connection failed")
 
-    monkeypatch.setattr(
-        "welvoxdive.providers.anthropic.urllib.request.urlopen",
-        fake_urlopen,
-    )
+    install_opener(monkeypatch, fake_open)
 
     with pytest.raises(ProviderError) as info:
         provider().next_step("Do something", [], [])
