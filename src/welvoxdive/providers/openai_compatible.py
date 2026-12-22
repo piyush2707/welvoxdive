@@ -67,6 +67,36 @@ _FORMAT_REMINDER = (
 )
 
 
+def _validate_request_nesting(
+    value: Any,
+    max_depth: int = MAX_JSON_NESTING_DEPTH,
+) -> None:
+    """Reject deeply nested containers before JSON serialization."""
+
+    pending = [(value, 0)]
+
+    while pending:
+        current, depth = pending.pop()
+
+        if isinstance(current, dict):
+            if depth + 1 > max_depth:
+                raise ValueError(
+                    "JSON nesting exceeds the maximum allowed depth"
+                )
+
+            for child in current.values():
+                pending.append((child, depth + 1))
+
+        elif isinstance(current, (list, tuple)):
+            if depth + 1 > max_depth:
+                raise ValueError(
+                    "JSON nesting exceeds the maximum allowed depth"
+                )
+
+            for child in current:
+                pending.append((child, depth + 1))
+
+
 def _reject_duplicate_json_keys(
     pairs: list[tuple[str, Any]],
 ) -> dict[str, Any]:
@@ -512,6 +542,8 @@ class OpenAICompatibleProvider(Provider):
             headers["Authorization"] = f"Bearer {self._api_key}"
 
         try:
+            _validate_request_nesting(payload)
+
             body = json.dumps(
                 payload,
                 allow_nan=False,
