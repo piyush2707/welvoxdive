@@ -135,7 +135,7 @@ def build_messages(
 
 
 def parse_reply(text: str) -> Reply:
-    """Parse one JSON action returned by the model."""
+    """Parse exactly one JSON action returned by the model."""
 
     if not isinstance(text, str):
         raise ValueError("the reply must be text")
@@ -146,13 +146,41 @@ def parse_reply(text: str) -> Reply:
     if start == -1:
         raise ValueError("no JSON object found")
 
+    decoder = json.JSONDecoder()
+
     try:
-        data, _ = json.JSONDecoder().raw_decode(cleaned[start:])
+        data, end = decoder.raw_decode(cleaned[start:])
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON: {exc.msg}") from None
 
     if not isinstance(data, dict):
         raise ValueError("the reply is not a JSON object")
+
+    # Reject any additional valid action object after the first one.
+    remainder = cleaned[start + end:]
+    position = 0
+
+    while True:
+        candidate_start = remainder.find("{", position)
+
+        if candidate_start == -1:
+            break
+
+        try:
+            candidate, _ = decoder.raw_decode(
+                remainder[candidate_start:]
+            )
+        except json.JSONDecodeError:
+            position = candidate_start + 1
+            continue
+
+        if (
+            isinstance(candidate, dict)
+            and candidate.get("action") in ("tool", "answer")
+        ):
+            raise ValueError("multiple JSON actions found")
+
+        position = candidate_start + 1
 
     action = data.get("action")
 
