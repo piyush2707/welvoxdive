@@ -33,6 +33,7 @@ from .http_security import build_provider_opener
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 MAX_RESPONSE_BYTES = 1_048_576
+MAX_REQUEST_BYTES = 1_048_576
 MAX_ERROR_DETAIL_BYTES = 300
 MAX_FORMAT_RETRIES = 5
 
@@ -394,9 +395,17 @@ class OpenAICompatibleProvider(Provider):
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
+        body = json.dumps(payload).encode("utf-8")
+
+        if len(body) > MAX_REQUEST_BYTES:
+            raise ProviderError(
+                "The AI service request exceeded the "
+                "maximum allowed size."
+            )
+
         request = urllib.request.Request(
             self._url,
-            data=json.dumps(payload).encode("utf-8"),
+            data=body,
             headers=headers,
             method="POST",
         )
