@@ -283,10 +283,20 @@ class OpenAICompatibleProvider(Provider):
                 "model or messages."
             )
 
-        if api_key is not None and (
-            not isinstance(api_key, str) or not api_key.strip()
-        ):
-            raise ValueError("api_key must be a non-empty string or None.")
+        if api_key is not None:
+            if not isinstance(api_key, str) or not api_key.strip():
+                raise ValueError(
+                    "api_key must be a non-empty string or None."
+                )
+
+            if any(
+                ord(char) <= 32 or ord(char) == 127
+                for char in api_key
+            ):
+                raise ValueError(
+                    "api_key must not contain whitespace "
+                    "or control characters."
+                )
 
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._local = _is_local(hostname)
