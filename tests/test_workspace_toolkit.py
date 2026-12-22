@@ -1,3 +1,4 @@
+
 """Tests for unified workspace tool creation and registration."""
 
 import pytest
@@ -19,6 +20,7 @@ EXPECTED_TOOL_NAMES = {
     "copy_workspace_file",
     "move_workspace_file",
     "inspect_workspace_path",
+    "search_workspace_files",
 }
 
 
@@ -29,7 +31,7 @@ def test_create_workspace_toolkit_returns_all_tools(tmp_path):
 
     assert isinstance(tools, tuple)
     assert {tool.name for tool in tools} == EXPECTED_TOOL_NAMES
-    assert len(tools) == 8
+    assert len(tools) == 9
 
 
 def test_workspace_toolkit_names_are_unique(tmp_path):
@@ -43,7 +45,6 @@ def test_workspace_toolkit_names_are_unique(tmp_path):
 
 def test_create_workspace_toolkit_does_not_modify_registry(tmp_path):
     workspace = Workspace(tmp_path)
-
     registry = ToolRegistry()
 
     create_workspace_toolkit(workspace)
@@ -60,7 +61,7 @@ def test_register_workspace_toolkit_registers_every_tool(tmp_path):
     assert isinstance(tools, tuple)
     assert {tool.name for tool in tools} == EXPECTED_TOOL_NAMES
     assert set(registry.names()) == EXPECTED_TOOL_NAMES
-    assert len(registry) == 8
+    assert len(registry) == 9
 
     for tool in tools:
         assert registry.get(tool.name) is tool
