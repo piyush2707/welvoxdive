@@ -242,7 +242,7 @@ class AnthropicProvider(Provider):
                 payload,
                 allow_nan=False,
             ).encode("utf-8")
-        except (ValueError, TypeError, OverflowError):
+        except (ValueError, TypeError, OverflowError, RecursionError):
             raise ProviderError(
                 "The Anthropic service request contains invalid JSON values."
             ) from None
