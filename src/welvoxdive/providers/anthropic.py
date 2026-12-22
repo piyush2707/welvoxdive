@@ -1,3 +1,4 @@
+
 """Security-hardened native provider for the Anthropic Messages API."""
 
 from __future__ import annotations
@@ -236,7 +237,15 @@ class AnthropicProvider(Provider):
             "messages": messages,
         }
 
-        body = json.dumps(payload).encode("utf-8")
+        try:
+            body = json.dumps(
+                payload,
+                allow_nan=False,
+            ).encode("utf-8")
+        except (ValueError, TypeError, OverflowError):
+            raise ProviderError(
+                "The Anthropic service request contains invalid JSON values."
+            ) from None
 
         if len(body) > MAX_REQUEST_BYTES:
             raise ProviderError(
@@ -290,7 +299,7 @@ class AnthropicProvider(Provider):
 
         except (urllib.error.URLError, TimeoutError, OSError):
             raise ProviderError(
-                "Could not reach the Anthropic service.",
+                "Could not reach the AI service.",
                 retryable=True,
             ) from None
 
