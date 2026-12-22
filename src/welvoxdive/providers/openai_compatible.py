@@ -299,6 +299,7 @@ class OpenAICompatibleProvider(Provider):
                 )
 
         self._url = base_url.rstrip("/") + "/chat/completions"
+        self._safe_url = f"{parsed.scheme}://{parsed.netloc}"
         self._local = _is_local(hostname)
         self._model = model.strip()
         self._api_key = api_key.strip() if api_key else None
@@ -338,7 +339,7 @@ class OpenAICompatibleProvider(Provider):
     def __repr__(self) -> str:
         return (
             f"OpenAICompatibleProvider("
-            f"url={self._url!r}, model={self._model!r})"
+            f"url={self._safe_url!r}, model={self._model!r})"
         )
 
     def next_step(
