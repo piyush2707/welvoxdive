@@ -1,5 +1,5 @@
 
-"""Bounded, read-only search for files inside a WelvoxDive workspace."""
+"""Bounded, resilient, read-only workspace search."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def search_workspace(
     relative_path: str = ".",
     max_results: int = 50,
 ) -> str:
-    """Search filenames and UTF-8 text contents within bounded limits."""
+    """Search workspace filenames and UTF-8 contents safely."""
 
     if not isinstance(query, str) or not query.strip():
         raise WorkspaceError("A non-empty search query is required.")
@@ -38,10 +38,14 @@ def search_workspace(
             f"max_results must be between 1 and {MAX_SEARCH_RESULTS}."
         )
 
-    if relative_path == ".":
-        start = workspace.root
-    else:
-        start = workspace.resolve(relative_path)
+    if not isinstance(relative_path, str):
+        raise WorkspaceError("Search path must be a string.")
+
+    start = (
+        workspace.root
+        if relative_path == "."
+        else workspace.resolve(relative_path)
+    )
 
     if not start.exists() or not start.is_dir():
         raise WorkspaceError("Search directory does not exist.")
@@ -50,11 +54,18 @@ def search_workspace(
     results: list[str] = []
     scanned_files = 0
     scan_limited = False
+    depth_limited = False
+    access_errors = False
+
+    def handle_walk_error(error: OSError) -> None:
+        nonlocal access_errors
+        access_errors = True
 
     for current, directories, filenames in os.walk(
         start,
         topdown=True,
         followlinks=False,
+        onerror=handle_walk_error,
     ):
         current_path = Path(current)
 
@@ -69,37 +80,37 @@ def search_workspace(
             if not (current_path / name).is_symlink()
         )
 
-        if depth >= MAX_SEARCH_DEPTH:
+        if depth >= MAX_SEARCH_DEPTH and directories:
+            depth_limited = True
             directories.clear()
 
         for filename in sorted(filenames):
             file_path = current_path / filename
 
-            if file_path.is_symlink() or not file_path.is_file():
-                continue
-
-            scanned_files += 1
-
-            if scanned_files > MAX_SEARCH_FILES:
-                scan_limited = True
-                break
-
             try:
+                if file_path.is_symlink() or not file_path.is_file():
+                    continue
+
+                scanned_files += 1
+
+                if scanned_files > MAX_SEARCH_FILES:
+                    scan_limited = True
+                    break
+
                 relative = file_path.relative_to(
                     workspace.root
                 ).as_posix()
-            except ValueError:
-                continue
 
-            if needle in filename.casefold():
-                results.append(f"{relative} [filename match]")
+                if needle in filename.casefold():
+                    results.append(
+                        f"{relative} [filename match]"
+                    )
 
-                if len(results) >= max_results:
-                    return "\n".join(results)
+                    if len(results) >= max_results:
+                        break
 
-                continue
+                    continue
 
-            try:
                 byte_limit = min(
                     workspace.max_read_bytes,
                     MAX_SEARCH_FILE_BYTES,
@@ -116,7 +127,7 @@ def search_workspace(
 
                 content = raw.decode("utf-8")
 
-            except (OSError, UnicodeDecodeError):
+            except (OSError, UnicodeDecodeError, ValueError):
                 continue
 
             for line_number, line in enumerate(
@@ -136,9 +147,12 @@ def search_workspace(
                 )
 
                 if len(results) >= max_results:
-                    return "\n".join(results)
+                    break
 
-        if scan_limited:
+            if len(results) >= max_results:
+                break
+
+        if len(results) >= max_results or scan_limited:
             break
 
     output = "\n".join(results) if results else "(no matches)"
@@ -148,19 +162,32 @@ def search_workspace(
             f"\n(Search stopped after {MAX_SEARCH_FILES} files.)"
         )
 
+    if depth_limited:
+        output += (
+            f"\n(Some directories were not searched because "
+            f"the maximum depth is {MAX_SEARCH_DEPTH}.)"
+        )
+
+    if access_errors:
+        output += (
+            "\n(Some directories could not be accessed; "
+            "results may be incomplete.)"
+        )
+
     return output
 
 
 def create_workspace_search_tool(workspace: Workspace) -> Tool:
-    """Create the read-only search tool for one workspace."""
+    """Create the read-only workspace search tool."""
 
     return Tool(
         name="search_workspace_files",
         description=(
             "Search filenames and UTF-8 text contents inside the workspace. "
             "Returns matching relative paths and line numbers. "
-            "Read-only, skips large and binary files, and limits scans "
-            "to 1000 files and directory depth 12."
+            "Skips large, binary and inaccessible files. "
+            "Limits scanning to 1000 files and depth 12. "
+            "Reports when results may be incomplete."
         ),
         kind=ActionKind.READ_FILE,
         run=lambda params: search_workspace(
@@ -206,3 +233,4 @@ def register_workspace_search_tool(
 
     registry.register(tool)
     return tool
+workspace.root
