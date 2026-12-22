@@ -38,6 +38,7 @@ MAX_REQUEST_BYTES = 1_048_576
 MAX_ERROR_DETAIL_BYTES = 300
 MAX_FORMAT_RETRIES = 5
 
+
 SYSTEM_PROMPT = """\
 You are the planning part of WelvoxDive, an AI agent that helps a user with tasks on their computer.
 Each time you are asked, decide the next step. Reply with ONE JSON object and nothing else.
@@ -62,6 +63,21 @@ _FORMAT_REMINDER = (
     "Your last reply was not a valid JSON object in the required format. "
     "Reply again with only the JSON object."
 )
+
+
+def _reject_duplicate_json_keys(
+    pairs: list[tuple[str, Any]],
+) -> dict[str, Any]:
+    """Reject duplicate keys in every decoded JSON object."""
+
+    result = {}
+
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON key found")
+        result[key] = value
+
+    return result
 
 
 def _is_local(host: Optional[str]) -> bool:
@@ -135,7 +151,7 @@ def build_messages(
 
 
 def parse_reply(text: str) -> Reply:
-    """Parse exactly one JSON action returned by the model."""
+    """Parse exactly one JSON action and reject duplicate keys."""
 
     if not isinstance(text, str):
         raise ValueError("the reply must be text")
@@ -146,12 +162,16 @@ def parse_reply(text: str) -> Reply:
     if start == -1:
         raise ValueError("no JSON object found")
 
-    decoder = json.JSONDecoder()
+    decoder = json.JSONDecoder(
+        object_pairs_hook=_reject_duplicate_json_keys
+    )
 
     try:
         data, end = decoder.raw_decode(cleaned[start:])
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON: {exc.msg}") from None
+    except ValueError as exc:
+        raise ValueError(str(exc)) from None
 
     if not isinstance(data, dict):
         raise ValueError("the reply is not a JSON object")
@@ -170,7 +190,7 @@ def parse_reply(text: str) -> Reply:
             candidate, _ = decoder.raw_decode(
                 remainder[candidate_start:]
             )
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, ValueError):
             position = candidate_start + 1
             continue
 
