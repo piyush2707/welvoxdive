@@ -30,15 +30,26 @@ def test_provider_opener_disables_redirects():
     )
 
 
-def test_local_provider_opener_bypasses_proxies():
-    opener = build_provider_opener(local=True)
+def test_local_provider_opener_bypasses_proxies(monkeypatch):
+    captured = {}
 
-    assert any(
-        isinstance(handler, NoRedirectHandler)
-        for handler in opener.handlers
+    def capture_handlers(*handlers):
+        captured["handlers"] = handlers
+        return object()
+
+    monkeypatch.setattr(
+        urllib.request,
+        "build_opener",
+        capture_handlers,
     )
 
-    assert any(
-        isinstance(handler, urllib.request.ProxyHandler)
-        for handler in opener.handlers
-    )
+    build_provider_opener(local=True)
+
+    proxy_handlers = [
+        handler
+        for handler in captured["handlers"]
+        if isinstance(handler, urllib.request.ProxyHandler)
+    ]
+
+    assert len(proxy_handlers) == 1
+    assert proxy_handlers[0].proxies == {}
