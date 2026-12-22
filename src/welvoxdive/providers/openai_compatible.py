@@ -1,3 +1,4 @@
+
 """Security-hardened OpenAI-compatible AI provider.
 
 Supports Groq, OpenAI-compatible cloud APIs and local model servers.
@@ -510,7 +511,15 @@ class OpenAICompatibleProvider(Provider):
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
 
-        body = json.dumps(payload).encode("utf-8")
+        try:
+            body = json.dumps(
+                payload,
+                allow_nan=False,
+            ).encode("utf-8")
+        except (ValueError, TypeError, OverflowError):
+            raise ProviderError(
+                "The AI service request contains invalid JSON values."
+            ) from None
 
         if len(body) > MAX_REQUEST_BYTES:
             raise ProviderError(
