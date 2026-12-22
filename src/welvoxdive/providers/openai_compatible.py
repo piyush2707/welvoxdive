@@ -28,6 +28,7 @@ from .base import (
     ToolCall,
 )
 from .http_security import build_provider_opener
+from .json_security import strict_json_loads
 
 
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
@@ -225,7 +226,6 @@ def parse_reply(text: str) -> Reply:
     if not isinstance(data, dict):
         raise ValueError("the reply is not a JSON object")
 
-    # Reject any additional valid action object after the first one.
     remainder = cleaned[start + end:]
     position = 0
 
@@ -564,7 +564,7 @@ class OpenAICompatibleProvider(Provider):
             ) from None
 
         try:
-            data = json.loads(raw)
+            data = strict_json_loads(raw)
             content = data["choices"][0]["message"]["content"]
         except (ValueError, KeyError, IndexError, TypeError):
             raise ProviderError(
