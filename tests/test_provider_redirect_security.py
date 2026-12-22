@@ -1,4 +1,3 @@
-
 import threading
 import urllib.error
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -10,7 +9,13 @@ from welvoxdive.providers.http_security import (
 )
 
 
-def test_provider_opener_does_not_follow_http_redirects():
+@pytest.mark.parametrize(
+    "redirect_code",
+    [301, 302, 303, 307, 308],
+)
+def test_provider_opener_does_not_follow_http_redirects(
+    redirect_code,
+):
     received_paths = []
 
     class Handler(BaseHTTPRequestHandler):
@@ -18,7 +23,7 @@ def test_provider_opener_does_not_follow_http_redirects():
             received_paths.append(self.path)
 
             if self.path == "/redirect":
-                self.send_response(302)
+                self.send_response(redirect_code)
                 self.send_header("Location", "/target")
                 self.end_headers()
                 return
@@ -45,7 +50,7 @@ def test_provider_opener_does_not_follow_http_redirects():
         with pytest.raises(urllib.error.HTTPError) as captured:
             opener.open(url, timeout=5)
 
-        assert captured.value.code == 302
+        assert captured.value.code == redirect_code
         assert received_paths == ["/redirect"]
         assert "/target" not in received_paths
 
