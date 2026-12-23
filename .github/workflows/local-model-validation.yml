@@ -1,0 +1,64 @@
+
+name: Local Model Validation
+
+on:
+  push:
+    branches:
+      - validation/real-ollama-model
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  ollama-inference:
+    name: Real Ollama inference
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install WelvoxDive
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Start Ollama
+        run: |
+          if ! curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
+            nohup ollama serve > /tmp/ollama.log 2>&1 &
+          fi
+
+          for attempt in $(seq 1 60); do
+            if curl --silent --fail http://127.0.0.1:11434/api/tags >/dev/null; then
+              echo "Ollama is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Ollama did not start. Server log:"
+          cat /tmp/ollama.log || true
+          exit 1
+
+      - name: Download the validation model
+        run: ollama pull qwen2.5:1.5b
+
+      - name: Run real local-model inference
+        env:
+          WELVOXDIVE_LOCAL_MODEL: qwen2.5:1.5b
+          WELVOXDIVE_LOCAL_BASE_URL: http://127.0.0.1:11434/v1
+        run: python examples/try_local_model.py
