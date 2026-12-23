@@ -29,7 +29,7 @@ def test_popup_javascript_displays_runtime_status():
 
     assert "Runtime connected" in script
     assert "runtimeStatus.state" in script
-    assert "runtimeStatus.supported" in script
+    assert "status.supported" in script
 
 
 def test_popup_javascript_preserves_existing_interactions():
