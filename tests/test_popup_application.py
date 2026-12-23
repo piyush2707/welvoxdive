@@ -1,4 +1,3 @@
-
 import pytest
 
 from welvoxdive.popup_application import PopupApplication
@@ -53,10 +52,8 @@ def application_parts():
     shortcut_backend = FakeShortcutBackend()
 
     popup = PopupWindow(backend=window_backend)
-
     app = PopupApplication(popup=popup)
 
-    # Connect the fake global shortcut to the real application toggle.
     app.shortcut = PopupShortcutController(
         on_trigger=app.toggle,
         backend=shortcut_backend,
@@ -105,7 +102,6 @@ def test_shortcut_toggles_popup_visibility(application_parts):
     app, window_backend, shortcut_backend = application_parts
 
     app.start()
-
     app.toggle()
 
     assert app.visible is False
@@ -115,6 +111,28 @@ def test_shortcut_toggles_popup_visibility(application_parts):
 
     assert app.visible is True
     assert window_backend.shown == 1
+
+
+def test_repeated_hide_does_not_repeat_backend_call(application_parts):
+    app, window_backend, shortcut_backend = application_parts
+
+    app.start()
+    app.hide()
+    app.hide()
+
+    assert app.visible is False
+    assert window_backend.hidden == 1
+
+
+def test_repeated_show_does_not_repeat_backend_call(application_parts):
+    app, window_backend, shortcut_backend = application_parts
+
+    app.start()
+    app.show()
+    app.show()
+
+    assert app.visible is True
+    assert window_backend.shown == 0
 
 
 def test_show_restores_hidden_popup(application_parts):
@@ -151,6 +169,7 @@ def test_close_stops_shortcut_and_closes_popup(application_parts):
 
     assert app.started is False
     assert app.visible is False
+    assert app.closed is True
     assert shortcut_backend.stopped == 1
     assert window_backend.closed == 1
 
@@ -229,3 +248,50 @@ def test_startup_failure_resets_application_state():
 
     assert app.started is False
     assert app.visible is False
+
+
+def test_close_before_start_is_safe(application_parts):
+    app, window_backend, shortcut_backend = application_parts
+
+    app.close()
+
+    assert app.closed is True
+    assert app.started is False
+    assert app.visible is False
+    assert window_backend.closed == 0
+    assert shortcut_backend.stopped == 0
+
+
+def test_failed_show_does_not_mark_application_visible():
+    class FailingShowBackend(FakeWindowBackend):
+        def show(self):
+            raise RuntimeError("Show failed.")
+
+    window_backend = FailingShowBackend()
+    popup = PopupWindow(backend=window_backend)
+    app = PopupApplication(popup=popup)
+
+    app.start()
+    app.hide()
+
+    with pytest.raises(RuntimeError, match="Show failed"):
+        app.show()
+
+    assert app.visible is False
+
+
+def test_failed_hide_does_not_mark_application_hidden():
+    class FailingHideBackend(FakeWindowBackend):
+        def hide(self):
+            raise RuntimeError("Hide failed.")
+
+    window_backend = FailingHideBackend()
+    popup = PopupWindow(backend=window_backend)
+    app = PopupApplication(popup=popup)
+
+    app.start()
+
+    with pytest.raises(RuntimeError, match="Hide failed"):
+        app.hide()
+
+    assert app.visible is True

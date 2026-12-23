@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 import pytest
@@ -17,6 +16,9 @@ class FakeBackend:
         self.popup = None
         self.open_state_during_start = None
         self.fail_start = False
+        self.fail_show = False
+        self.fail_hide = False
+        self.fail_close = False
 
     def create_window(
         self,
@@ -50,12 +52,18 @@ class FakeBackend:
 
     def show(self):
         self.shown += 1
+        if self.fail_show:
+            raise RuntimeError("Window show failed.")
 
     def hide(self):
         self.hidden += 1
+        if self.fail_hide:
+            raise RuntimeError("Window hide failed.")
 
     def close(self):
         self.closed += 1
+        if self.fail_close:
+            raise RuntimeError("Window close failed.")
 
 
 def make_popup(backend):
@@ -74,6 +82,8 @@ def test_default_window_configuration():
     assert popup.resizable is False
     assert popup.on_top is True
     assert popup.is_open is False
+    assert popup.is_visible is False
+    assert popup.is_closed is False
 
 
 @pytest.mark.parametrize("width", [True, False, 319, 0, -1, 320.5])
@@ -115,6 +125,8 @@ def test_open_creates_native_window_with_bundled_ui():
     popup.open()
 
     assert popup.is_open is True
+    assert popup.is_visible is True
+    assert popup.is_closed is False
     assert backend.started == 1
     assert len(backend.created) == 1
 
@@ -187,18 +199,33 @@ def test_show_opens_window_when_not_open():
     popup.show()
 
     assert popup.is_open is True
+    assert popup.is_visible is True
     assert backend.started == 1
     assert backend.shown == 0
 
 
-def test_show_existing_window():
+def test_show_existing_hidden_window():
+    backend = FakeBackend()
+    popup = make_popup(backend)
+
+    popup.open()
+    popup.hide()
+    popup.show()
+
+    assert popup.is_visible is True
+    assert backend.shown == 1
+
+
+def test_show_visible_window_does_not_repeat_backend_call():
     backend = FakeBackend()
     popup = make_popup(backend)
 
     popup.open()
     popup.show()
+    popup.show()
 
-    assert backend.shown == 1
+    assert backend.shown == 0
+    assert popup.is_visible is True
 
 
 def test_hide_existing_window():
@@ -208,7 +235,20 @@ def test_hide_existing_window():
     popup.open()
     popup.hide()
 
+    assert popup.is_visible is False
     assert backend.hidden == 1
+
+
+def test_hide_hidden_window_does_not_repeat_backend_call():
+    backend = FakeBackend()
+    popup = make_popup(backend)
+
+    popup.open()
+    popup.hide()
+    popup.hide()
+
+    assert backend.hidden == 1
+    assert popup.is_visible is False
 
 
 def test_hide_before_open_is_safe():
@@ -219,6 +259,32 @@ def test_hide_before_open_is_safe():
 
     assert backend.hidden == 0
     assert popup.is_open is False
+    assert popup.is_visible is False
+
+
+def test_failed_show_keeps_popup_hidden():
+    backend = FakeBackend()
+    popup = make_popup(backend)
+    popup.open()
+    popup.hide()
+    backend.fail_show = True
+
+    with pytest.raises(RuntimeError, match="Window show failed"):
+        popup.show()
+
+    assert popup.is_visible is False
+
+
+def test_failed_hide_keeps_popup_visible():
+    backend = FakeBackend()
+    popup = make_popup(backend)
+    popup.open()
+    backend.fail_hide = True
+
+    with pytest.raises(RuntimeError, match="Window hide failed"):
+        popup.hide()
+
+    assert popup.is_visible is True
 
 
 def test_close_existing_window():
@@ -229,6 +295,8 @@ def test_close_existing_window():
     popup.close()
 
     assert popup.is_open is False
+    assert popup.is_visible is False
+    assert popup.is_closed is True
     assert backend.closed == 1
 
 
@@ -241,6 +309,18 @@ def test_close_is_idempotent():
     popup.close()
 
     assert backend.closed == 1
+
+
+def test_close_before_open_is_safe():
+    backend = FakeBackend()
+    popup = make_popup(backend)
+
+    popup.close()
+
+    assert popup.is_open is False
+    assert popup.is_visible is False
+    assert popup.is_closed is True
+    assert backend.closed == 0
 
 
 def test_closed_window_cannot_be_reopened():
@@ -274,4 +354,19 @@ def test_failed_startup_resets_window_state():
         popup.open()
 
     assert popup.is_open is False
+    assert popup.is_visible is False
     assert backend.closed == 1
+
+
+def test_failed_close_still_marks_window_closed():
+    backend = FakeBackend()
+    popup = make_popup(backend)
+    popup.open()
+    backend.fail_close = True
+
+    with pytest.raises(RuntimeError, match="Window close failed"):
+        popup.close()
+
+    assert popup.is_open is False
+    assert popup.is_visible is False
+    assert popup.is_closed is True

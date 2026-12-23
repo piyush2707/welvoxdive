@@ -1,4 +1,3 @@
-
 """Application-level integration for the WelvoxDive popup and shortcut."""
 
 from __future__ import annotations
@@ -38,11 +37,18 @@ class PopupApplication:
 
     @property
     def started(self) -> bool:
+        """Return whether the application has started."""
         return self._started and not self._closed
 
     @property
     def visible(self) -> bool:
+        """Return whether the application considers its popup visible."""
         return self._visible and self.started
+
+    @property
+    def closed(self) -> bool:
+        """Return whether the application has been permanently closed."""
+        return self._closed
 
     def start(self) -> None:
         """Open the popup and activate the shortcut after GUI startup."""
@@ -54,7 +60,7 @@ class PopupApplication:
         if self._started:
             return
 
-        # Set state before opening: pywebview's GUI loop blocks this thread.
+        # Set state before opening because the native GUI loop can block.
         self._started = True
         self._visible = True
 
@@ -63,20 +69,21 @@ class PopupApplication:
         except Exception:
             self._started = False
             self._visible = False
-            self.shortcut.stop()
-            raise
+
+            try:
+                self.shortcut.stop()
+            finally:
+                raise
 
     def toggle(self) -> None:
-        """Show or hide the popup when the global shortcut is pressed."""
+        """Toggle popup visibility when the global shortcut is pressed."""
         if not self.started:
             return
 
-        if self._visible:
-            self.popup.hide()
-            self._visible = False
+        if self.visible:
+            self.hide()
         else:
-            self.popup.show()
-            self._visible = True
+            self.show()
 
     def show(self) -> None:
         """Show the popup without changing shortcut registration."""
@@ -87,15 +94,19 @@ class PopupApplication:
             self.start()
             return
 
-        if not self._visible:
-            self.popup.show()
-            self._visible = True
+        if self._visible:
+            return
+
+        self.popup.show()
+        self._visible = True
 
     def hide(self) -> None:
         """Hide the popup without stopping the global shortcut."""
-        if self.started and self._visible:
-            self.popup.hide()
-            self._visible = False
+        if not self.started or not self._visible:
+            return
+
+        self.popup.hide()
+        self._visible = False
 
     def close(self) -> None:
         """Stop the shortcut and permanently close the popup."""
@@ -105,7 +116,9 @@ class PopupApplication:
         try:
             self.shortcut.stop()
         finally:
-            self.popup.close()
-            self._visible = False
-            self._started = False
-            self._closed = True
+            try:
+                self.popup.close()
+            finally:
+                self._visible = False
+                self._started = False
+                self._closed = True

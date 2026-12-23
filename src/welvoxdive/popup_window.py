@@ -1,4 +1,3 @@
-
 """Native desktop window for the WelvoxDive popup."""
 
 from pathlib import Path
@@ -95,7 +94,7 @@ class PyWebViewBackend:
 
 
 class PopupWindow:
-    """Manage the lifecycle of the WelvoxDive native popup."""
+    """Manage the lifecycle and visibility of the native popup."""
 
     def __init__(
         self,
@@ -139,11 +138,23 @@ class PopupWindow:
 
         self._window = None
         self._opened = False
+        self._visible = False
         self._closed = False
 
     @property
     def is_open(self) -> bool:
+        """Return whether the native window has been opened."""
         return self._opened and not self._closed
+
+    @property
+    def is_visible(self) -> bool:
+        """Return whether the popup is currently marked visible."""
+        return self.is_open and self._visible
+
+    @property
+    def is_closed(self) -> bool:
+        """Return whether the popup has been permanently closed."""
+        return self._closed
 
     def open(
         self,
@@ -170,8 +181,10 @@ class PopupWindow:
             on_top=self.on_top,
         )
 
-        # Mark the window open before starting the blocking GUI loop.
+        # The native window is visible when first created.
+        # Set state before starting the potentially blocking GUI loop.
         self._opened = True
+        self._visible = True
 
         try:
             self.backend.start(on_ready=on_ready)
@@ -181,9 +194,11 @@ class PopupWindow:
             finally:
                 self._window = None
                 self._opened = False
+                self._visible = False
             raise
 
     def show(self) -> None:
+        """Show the popup, without repeating an unnecessary show call."""
         if self._closed:
             raise RuntimeError("Cannot show a closed popup window.")
 
@@ -191,19 +206,30 @@ class PopupWindow:
             self.open()
             return
 
+        if self._visible:
+            return
+
         self.backend.show()
+        self._visible = True
 
     def hide(self) -> None:
-        if self.is_open:
-            self.backend.hide()
+        """Hide the popup, without repeating an unnecessary hide call."""
+        if not self.is_visible:
+            return
+
+        self.backend.hide()
+        self._visible = False
 
     def close(self) -> None:
+        """Permanently close the native popup."""
         if self._closed:
             return
 
-        if self._opened:
-            self.backend.close()
-
-        self._window = None
-        self._opened = False
-        self._closed = True
+        try:
+            if self._opened:
+                self.backend.close()
+        finally:
+            self._window = None
+            self._opened = False
+            self._visible = False
+            self._closed = True
