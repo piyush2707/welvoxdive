@@ -40,6 +40,11 @@ class BrokenComponent:
         raise RuntimeError("component resume failed")
 
 
+class StopFailureComponent:
+    def emergency_stop(self):
+        raise RuntimeError("component stop failed")
+
+
 def test_emergency_stop_stops_policy_runtime_and_components():
     policy = PermissionPolicy(PermissionLevel.TRUSTED)
     runtime = DesktopRuntime()
@@ -70,6 +75,7 @@ def test_emergency_stop_supports_components_with_stop_method():
 
     assert component.stopped
     assert result.components_stopped == ("StopOnlyComponent",)
+    assert result.errors == ()
 
 
 def test_resume_restores_policy_runtime_and_resumable_components():
@@ -111,7 +117,7 @@ def test_resume_fails_if_component_cannot_recover():
 
 def test_stop_reports_component_errors_without_skipping_other_components():
     policy = PermissionPolicy(PermissionLevel.TRUSTED)
-    first = BrokenComponent()
+    first = StopFailureComponent()
     second = FakeComponent()
 
     controller = EmergencyStopController(policy)
@@ -121,12 +127,11 @@ def test_stop_reports_component_errors_without_skipping_other_components():
     result = controller.emergency_stop()
 
     assert result.stopped
-    assert first.stopped
     assert second.stopped
     assert "FakeComponent" in result.components_stopped
     assert len(result.errors) == 1
-    assert "component stop failed" not in result.errors[0]
-    assert "BrokenComponent" in result.errors[0]
+    assert "component stop failed" in result.errors[0]
+    assert "StopFailureComponent" in result.errors[0]
 
 
 def test_register_rejects_invalid_components():
