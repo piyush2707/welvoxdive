@@ -1,0 +1,185 @@
+
+"""Native desktop window for the WelvoxDive popup."""
+
+from pathlib import Path
+from typing import Protocol
+
+from welvoxdive.popup_ui import get_popup_ui_file
+
+
+class WindowBackend(Protocol):
+    """Interface for a native window backend."""
+
+    def create_window(
+        self,
+        title: str,
+        url: str,
+        width: int,
+        height: int,
+        resizable: bool,
+        on_top: bool,
+    ):
+        ...
+
+    def start(self) -> None:
+        ...
+
+    def show(self) -> None:
+        ...
+
+    def hide(self) -> None:
+        ...
+
+    def close(self) -> None:
+        ...
+
+
+class PyWebViewBackend:
+    """Native desktop window implementation using pywebview."""
+
+    def __init__(self) -> None:
+        try:
+            import webview
+        except ImportError as exc:
+            raise RuntimeError(
+                "Native popup requires pywebview. "
+                "Install the desktop dependencies."
+            ) from exc
+
+        self._webview = webview
+        self._window = None
+
+    def create_window(
+        self,
+        title: str,
+        url: str,
+        width: int,
+        height: int,
+        resizable: bool,
+        on_top: bool,
+    ):
+        self._window = self._webview.create_window(
+            title=title,
+            url=url,
+            width=width,
+            height=height,
+            resizable=resizable,
+            on_top=on_top,
+        )
+        return self._window
+
+    def start(self) -> None:
+        self._webview.start()
+
+    def show(self) -> None:
+        if self._window is not None:
+            self._window.show()
+
+    def hide(self) -> None:
+        if self._window is not None:
+            self._window.hide()
+
+    def close(self) -> None:
+        if self._window is not None:
+            self._window.destroy()
+            self._window = None
+
+
+class PopupWindow:
+    """Manage the lifecycle of the WelvoxDive native popup."""
+
+    def __init__(
+        self,
+        title: str = "WelvoxDive",
+        width: int = 654,
+        height: int = 844,
+        resizable: bool = False,
+        on_top: bool = True,
+        backend: WindowBackend | None = None,
+    ) -> None:
+        if not isinstance(title, str) or not title.strip():
+            raise ValueError("Window title must not be empty.")
+
+        if (
+            isinstance(width, bool)
+            or not isinstance(width, int)
+            or width < 320
+        ):
+            raise ValueError("Window width must be an integer of at least 320.")
+
+        if (
+            isinstance(height, bool)
+            or not isinstance(height, int)
+            or height < 480
+        ):
+            raise ValueError("Window height must be an integer of at least 480.")
+
+        if not isinstance(resizable, bool) or not isinstance(on_top, bool):
+            raise TypeError("Window options must be boolean values.")
+
+        self.title = title.strip()
+        self.width = width
+        self.height = height
+        self.resizable = resizable
+        self.on_top = on_top
+        self.backend = backend or PyWebViewBackend()
+
+        self._window = None
+        self._opened = False
+        self._closed = False
+
+    @property
+    def is_open(self) -> bool:
+        return self._opened and not self._closed
+
+    def open(self) -> None:
+        if self._closed:
+            raise RuntimeError("A closed popup window cannot be reopened.")
+
+        if self._opened:
+            return
+
+        ui_file: Path = get_popup_ui_file()
+
+        self._window = self.backend.create_window(
+            title=self.title,
+            url=ui_file.resolve().as_uri(),
+            width=self.width,
+            height=self.height,
+            resizable=self.resizable,
+            on_top=self.on_top,
+        )
+
+        try:
+            self.backend.start()
+        except Exception:
+            self.backend.close()
+            self._window = None
+            raise
+
+        self._opened = True
+
+    def show(self) -> None:
+        if self._closed:
+            raise RuntimeError("Cannot show a closed popup window.")
+
+        if not self._opened:
+            self.open()
+            return
+
+        self.backend.show()
+
+    def hide(self) -> None:
+        if self.is_open:
+            self.backend.hide()
+
+    def close(self) -> None:
+        if self._closed:
+            return
+
+        if self._opened:
+            self.backend.close()
+
+        self._window = None
+        self._opened = False
+        self._closed = True
