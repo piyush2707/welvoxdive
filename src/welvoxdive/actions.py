@@ -18,6 +18,7 @@ class ActionKind(str, Enum):
     READ_SCREEN = "read_screen"
     READ_FILE = "read_file"
     OPEN_APP = "open_app"
+    CLOSE_APP = "close_app"
     CLICK = "click"
     TYPE_TEXT = "type_text"
 
@@ -37,6 +38,7 @@ class ActionKind(str, Enum):
 
 SENSITIVE_KINDS = frozenset(
     {
+        ActionKind.CLOSE_APP,
         ActionKind.WRITE_FILE,
         ActionKind.COPY_FILE,
         ActionKind.MOVE_FILE,
