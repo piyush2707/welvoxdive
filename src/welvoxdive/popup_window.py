@@ -20,6 +20,7 @@ class WindowBackend(Protocol):
         on_top: bool,
         x: int | None = None,
         y: int | None = None,
+        js_api: object | None = None,
     ):
         ...
 
@@ -86,17 +87,23 @@ class PyWebViewBackend:
         on_top: bool,
         x: int | None = None,
         y: int | None = None,
+        js_api: object | None = None,
     ):
-        self._window = self._webview.create_window(
-            title=title,
-            url=url,
-            width=width,
-            height=height,
-            x=x,
-            y=y,
-            resizable=resizable,
-            on_top=on_top,
-        )
+        options = {
+            "title": title,
+            "url": url,
+            "width": width,
+            "height": height,
+            "x": x,
+            "y": y,
+            "resizable": resizable,
+            "on_top": on_top,
+        }
+
+        if js_api is not None:
+            options["js_api"] = js_api
+
+        self._window = self._webview.create_window(**options)
         return self._window
 
     def start(
@@ -133,6 +140,7 @@ class PopupWindow:
         resizable: bool = False,
         on_top: bool = True,
         backend: WindowBackend | None = None,
+        js_api: object | None = None,
     ) -> None:
         if not isinstance(title, str) or not title.strip():
             raise ValueError("Window title must not be empty.")
@@ -164,6 +172,7 @@ class PopupWindow:
         self.resizable = resizable
         self.on_top = on_top
         self.backend = backend or PyWebViewBackend()
+        self.js_api = js_api
 
         self._window = None
         self._opened = False
@@ -233,16 +242,21 @@ class PopupWindow:
         ui_file: Path = get_popup_ui_file()
         width, height, x, y = self._get_window_geometry()
 
-        self._window = self.backend.create_window(
-            title=self.title,
-            url=ui_file.resolve().as_uri(),
-            width=width,
-            height=height,
-            resizable=self.resizable,
-            on_top=self.on_top,
-            x=x,
-            y=y,
-        )
+        window_options = {
+            "title": self.title,
+            "url": ui_file.resolve().as_uri(),
+            "width": width,
+            "height": height,
+            "resizable": self.resizable,
+            "on_top": self.on_top,
+            "x": x,
+            "y": y,
+        }
+
+        if self.js_api is not None:
+            window_options["js_api"] = self.js_api
+
+        self._window = self.backend.create_window(**window_options)
 
         self._opened = True
         self._visible = True
