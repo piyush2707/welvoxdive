@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b2038">
+  <meta name="description" content="WelvoxDive desktop assistant">
+  <title>WelvoxDive</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="system-bar">
+    <div class="brand"><span class="brand-mark">🏄</span> WelvoxDive</div>
+    <nav aria-label="Application menu">
+      <span>File</span>
+      <span>Edit</span>
+      <span>View</span>
+      <span>Window</span>
+      <span>Help</span>
+    </nav>
+    <span class="system-time">WelvoxDive</span>
+  </header>
+
+  <main class="desktop">
+    <section class="popup-window" aria-label="WelvoxDive welcome window">
+      <section class="surf-scene" aria-label="Surfer riding an ocean wave">
+        <svg class="ocean-art" viewBox="0 0 654 300"
+             preserveAspectRatio="xMidYMid slice"
+             role="img" aria-label="Illustration of a surfer riding a wave">
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f5fcfc"/>
+              <stop offset="1" stop-color="#d8f2f1"/>
+            </linearGradient>
+            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#70d8d2"/>
+              <stop offset="1" stop-color="#08708e"/>
+            </linearGradient>
+            <linearGradient id="board" x1="0" y1="0" x2="1" y2="0">
+              <stop stop-color="#ff9a68"/>
+              <stop offset="1" stop-color="#f5d27a"/>
+            </linearGradient>
+          </defs>
+
+          <rect width="654" height="300" fill="url(#sky)"/>
+          <path d="M0 164 Q85 151 160 165 T320 158 T490 153 T654 160
+                   L654 205 L0 205Z" fill="#b9eeeb"/>
+          <path d="M0 181 Q85 167 164 183 T325 178
+                   Q400 170 438 132 Q475 97 516 139
+                   Q541 165 566 167 Q612 166 654 158
+                   L654 300 L0 300Z" fill="#e9e7d6"/>
+          <path d="M0 190 Q100 176 186 193 T365 187
+                   Q426 181 458 153 Q482 130 499 155
+                   Q520 187 552 187 Q602 184 654 175
+                   L654 300 L0 300Z" fill="url(#sea)"/>
+          <path d="M0 225 Q110 210 208 224 T410 220 T654 214
+                   L654 300 L0 300Z" fill="#1685a1" opacity=".55"/>
+          <path d="M180 188 Q270 185 330 159 Q371 144 399 119
+                   Q414 107 430 110" fill="none"
+                stroke="#fff" stroke-width="5" opacity=".9"/>
+          <path d="M180 192 Q277 190 340 170 Q385 155 407 128"
+                fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+
+          <!-- Surfer -->
+          <ellipse cx="347" cy="201" rx="48" ry="6" fill="#07536c" opacity=".28"/>
+          <path d="M294 185 Q340 188 389 166 Q405 159 421 150
+                   Q404 181 363 194 Q325 204 294 185Z"
+                fill="url(#board)" stroke="#fff" stroke-width="2"/>
+          <path d="M337 155 Q345 137 350 119 L363 114
+                   Q368 132 360 151 L348 175
+                   Q337 181 328 173Z" fill="#123b59"/>
+          <circle cx="357" cy="102" r="10" fill="#d99572"/>
+          <path d="M347 101 Q352 88 366 94 Q373 98 368 105
+                   Q363 99 355 101Z" fill="#26323b"/>
+          <path d="M351 121 Q333 126 318 117 L306 110"
+                fill="none" stroke="#123b59" stroke-width="8"
+                stroke-linecap="round"/>
+          <path d="M359 122 Q379 137 393 125 L402 116"
+                fill="none" stroke="#123b59" stroke-width="8"
+                stroke-linecap="round"/>
+          <path d="M345 153 L326 178" fill="none"
+                stroke="#123b59" stroke-width="9" stroke-linecap="round"/>
+          <path d="M359 151 L381 173" fill="none"
+                stroke="#123b59" stroke-width="9" stroke-linecap="round"/>
+          <path d="M0 248 Q45 238 86 246 M118 265 Q145 257 178 265
+                   M531 246 Q566 237 603 246"
+                fill="none" stroke="#b6f4ed" stroke-width="2"
+                opacity=".6"/>
+        </svg>
+
+        <div class="status-pill">
+          <span id="status-text">Riding into your workflow</span>
+          <button id="stop-button" class="stop-button"
+                  type="button" aria-label="Pause surfer animation">
+            <span></span>
+          </button>
+        </div>
+      </section>
+
+      <header class="window-toolbar">
+        <div class="window-controls" aria-label="Window controls">
+          <span class="control red"></span>
+          <span class="control yellow"></span>
+          <span class="control green"></span>
+        </div>
+        <div class="toolbar-brand"><span>🏄</span> WelvoxDive</div>
+        <div class="toolbar-actions" aria-label="Toolbar">
+          <button type="button" aria-label="Search">⌕</button>
+          <button type="button" aria-label="History">◷</button>
+          <button type="button" aria-label="Menu">☰</button>
+        </div>
+      </header>
+
+      <section class="task-preview" aria-label="Task preview">
+        <div class="task-prompt">Organise my Downloads folder by file type</div>
+        <div class="task-checklist">
+          <p><span class="check">✓</span> Scanned the Downloads folder</p>
+          <p><span class="check">✓</span> Grouped files into Images, Documents and Installers</p>
+          <p class="pending"><span>○</span> Waiting for your approval to move them</p>
+        </div>
+      </section>
+
+      <section class="welcome-panel">
+        <div class="welcome-content">
+          <h1>Welcome to WelvoxDive</h1>
+          <p class="tagline">Your ideas are the destination. We'll handle the journey.</p>
+          <p class="description">
+            Meet your AI desktop companion. Speak naturally, create
+            effortlessly, and let WelvoxDive take care of the work.
+          </p>
+          <button id="get-started" class="start-button" type="button">
+            Get started
+          </button>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
