@@ -66,24 +66,20 @@ def test_adapter_executes_authorized_scroll():
     assert adapter.events == [("scroll", 3)]
 
 
-def test_approved_click_is_executed():
+def test_authorized_click_is_executed():
     controller, adapter = make_setup()
 
-    pending = controller.request_click(10, 20)
-    approved = controller.approve(pending.authorization_token)
-
-    adapter.execute(approved)
+    result = controller.request_click(10, 20)
+    adapter.execute(result)
 
     assert adapter.events == [("click", 10, 20, "left")]
 
 
-def test_approved_text_is_executed():
+def test_authorized_text_is_executed():
     controller, adapter = make_setup()
 
-    pending = controller.request_type_text("hello")
-    approved = controller.approve(pending.authorization_token)
-
-    adapter.execute(approved)
+    result = controller.request_type_text("hello")
+    adapter.execute(result)
 
     assert adapter.events == [("type_text", "hello")]
 
@@ -102,7 +98,7 @@ def test_approved_key_press_is_executed():
 def test_unapproved_input_is_rejected():
     controller, adapter = make_setup()
 
-    pending = controller.request_click(10, 20)
+    pending = controller.request_press_key("ENTER")
 
     with pytest.raises(PermissionError):
         adapter.execute(pending)
@@ -113,7 +109,7 @@ def test_unapproved_input_is_rejected():
 def test_rejected_input_is_not_executed():
     controller, adapter = make_setup()
 
-    pending = controller.request_type_text("hello")
+    pending = controller.request_press_key("ENTER")
     rejected = controller.reject(pending.authorization_token)
 
     with pytest.raises(PermissionError):
@@ -142,7 +138,6 @@ def test_authorization_cannot_be_reused():
     controller, adapter = make_setup()
 
     result = controller.request_move_mouse(10, 20)
-
     adapter.execute(result)
 
     with pytest.raises(PermissionError):
