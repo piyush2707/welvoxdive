@@ -1,9 +1,12 @@
+
 """Connect the floating popup to the WelvoxDive desktop runtime."""
 
 from __future__ import annotations
 
 from welvoxdive.desktop_runtime import DesktopRuntime
 from welvoxdive.popup_application import PopupApplication
+from welvoxdive.popup_bridge import PopupBridge
+from welvoxdive.popup_window import PopupWindow
 
 
 class DesktopPopup:
@@ -15,12 +18,24 @@ class DesktopPopup:
         popup: PopupApplication | None = None,
     ) -> None:
         self.runtime = runtime or DesktopRuntime()
-        self.popup = popup or PopupApplication()
+
+        self.bridge: PopupBridge | None = None
+
+        if popup is not None:
+            self.popup = popup
+        elif isinstance(self.runtime, DesktopRuntime):
+            self.bridge = PopupBridge(self.runtime)
+            window = PopupWindow(js_api=self.bridge)
+            self.popup = PopupApplication(popup=window)
+        else:
+            self.popup = PopupApplication()
+
         self._started = False
         self._closed = False
 
     @property
     def started(self) -> bool:
+        """Return whether the desktop application is running."""
         return self._started and not self._closed
 
     def start(self) -> None:
