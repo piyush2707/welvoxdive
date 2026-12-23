@@ -14,6 +14,7 @@ class FakeBackend:
         self.hidden = 0
         self.closed = 0
         self.fail_start = False
+        self.on_ready = None
 
     def create_window(
         self,
@@ -35,8 +36,10 @@ class FakeBackend:
         self.created.append(window)
         return window
 
-    def start(self):
+    def start(self, on_ready=None):
         self.started += 1
+        self.on_ready = on_ready
+
         if self.fail_start:
             raise RuntimeError("Window startup failed.")
 
@@ -80,12 +83,15 @@ def test_invalid_title_is_rejected(title):
         PopupWindow(title=title, backend=FakeBackend())
 
 
-@pytest.mark.parametrize("options", [
-    {"resizable": 1},
-    {"resizable": None},
-    {"on_top": "yes"},
-    {"on_top": None},
-])
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"resizable": 1},
+        {"resizable": None},
+        {"on_top": "yes"},
+        {"on_top": None},
+    ],
+)
 def test_invalid_window_options_are_rejected(options):
     with pytest.raises(TypeError):
         PopupWindow(backend=FakeBackend(), **options)
@@ -111,6 +117,36 @@ def test_open_creates_native_window_with_bundled_ui():
 
     ui_path = Path(window["url"].removeprefix("file://"))
     assert ui_path.name == "index.html"
+
+
+def test_open_passes_startup_callback_to_backend():
+    backend = FakeBackend()
+    popup = PopupWindow(backend=backend)
+
+    def on_ready():
+        pass
+
+    popup.open(on_ready=on_ready)
+
+    assert backend.on_ready is on_ready
+    assert popup.is_open is True
+
+
+def test_open_without_callback_passes_none():
+    backend = FakeBackend()
+    popup = PopupWindow(backend=backend)
+
+    popup.open()
+
+    assert backend.on_ready is None
+
+
+def test_non_callable_startup_callback_is_rejected():
+    backend = FakeBackend()
+    popup = PopupWindow(backend=backend)
+
+    with pytest.raises(TypeError, match="on_ready must be callable"):
+        popup.open(on_ready="invalid")
 
 
 def test_open_only_starts_once():
