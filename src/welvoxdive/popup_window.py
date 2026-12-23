@@ -2,7 +2,7 @@
 """Native desktop window for the WelvoxDive popup."""
 
 from pathlib import Path
-from typing import Protocol
+from typing import Callable, Protocol
 
 from welvoxdive.popup_ui import get_popup_ui_file
 
@@ -21,7 +21,10 @@ class WindowBackend(Protocol):
     ):
         ...
 
-    def start(self) -> None:
+    def start(
+        self,
+        on_ready: Callable[[], None] | None = None,
+    ) -> None:
         ...
 
     def show(self) -> None:
@@ -68,8 +71,14 @@ class PyWebViewBackend:
         )
         return self._window
 
-    def start(self) -> None:
-        self._webview.start()
+    def start(
+        self,
+        on_ready: Callable[[], None] | None = None,
+    ) -> None:
+        if on_ready is None:
+            self._webview.start()
+        else:
+            self._webview.start(func=on_ready)
 
     def show(self) -> None:
         if self._window is not None:
@@ -105,14 +114,18 @@ class PopupWindow:
             or not isinstance(width, int)
             or width < 320
         ):
-            raise ValueError("Window width must be an integer of at least 320.")
+            raise ValueError(
+                "Window width must be an integer of at least 320."
+            )
 
         if (
             isinstance(height, bool)
             or not isinstance(height, int)
             or height < 480
         ):
-            raise ValueError("Window height must be an integer of at least 480.")
+            raise ValueError(
+                "Window height must be an integer of at least 480."
+            )
 
         if not isinstance(resizable, bool) or not isinstance(on_top, bool):
             raise TypeError("Window options must be boolean values.")
@@ -132,9 +145,20 @@ class PopupWindow:
     def is_open(self) -> bool:
         return self._opened and not self._closed
 
-    def open(self) -> None:
+    def open(
+        self,
+        on_ready: Callable[[], None] | None = None,
+    ) -> None:
+        """Create the window and start its GUI loop.
+
+        The optional callback runs through pywebview's startup
+        worker, keeping background services out of the GUI thread.
+        """
         if self._closed:
             raise RuntimeError("A closed popup window cannot be reopened.")
+
+        if on_ready is not None and not callable(on_ready):
+            raise TypeError("on_ready must be callable.")
 
         if self._opened:
             return
@@ -151,7 +175,7 @@ class PopupWindow:
         )
 
         try:
-            self.backend.start()
+            self.backend.start(on_ready=on_ready)
         except Exception:
             self.backend.close()
             self._window = None
