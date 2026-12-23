@@ -13,8 +13,10 @@ class FakeBackend:
         self.shown = 0
         self.hidden = 0
         self.closed = 0
-        self.fail_start = False
         self.on_ready = None
+        self.popup = None
+        self.open_state_during_start = None
+        self.fail_start = False
 
     def create_window(
         self,
@@ -40,6 +42,9 @@ class FakeBackend:
         self.started += 1
         self.on_ready = on_ready
 
+        if self.popup is not None:
+            self.open_state_during_start = self.popup.is_open
+
         if self.fail_start:
             raise RuntimeError("Window startup failed.")
 
@@ -53,9 +58,15 @@ class FakeBackend:
         self.closed += 1
 
 
+def make_popup(backend):
+    popup = PopupWindow(backend=backend)
+    backend.popup = popup
+    return popup
+
+
 def test_default_window_configuration():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     assert popup.title == "WelvoxDive"
     assert popup.width == 654
@@ -99,7 +110,7 @@ def test_invalid_window_options_are_rejected(options):
 
 def test_open_creates_native_window_with_bundled_ui():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
 
@@ -119,9 +130,18 @@ def test_open_creates_native_window_with_bundled_ui():
     assert ui_path.name == "index.html"
 
 
+def test_window_is_marked_open_before_backend_starts():
+    backend = FakeBackend()
+    popup = make_popup(backend)
+
+    popup.open()
+
+    assert backend.open_state_during_start is True
+
+
 def test_open_passes_startup_callback_to_backend():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     def on_ready():
         pass
@@ -134,7 +154,7 @@ def test_open_passes_startup_callback_to_backend():
 
 def test_open_without_callback_passes_none():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
 
@@ -143,7 +163,7 @@ def test_open_without_callback_passes_none():
 
 def test_non_callable_startup_callback_is_rejected():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     with pytest.raises(TypeError, match="on_ready must be callable"):
         popup.open(on_ready="invalid")
@@ -151,7 +171,7 @@ def test_non_callable_startup_callback_is_rejected():
 
 def test_open_only_starts_once():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
     popup.open()
@@ -162,7 +182,7 @@ def test_open_only_starts_once():
 
 def test_show_opens_window_when_not_open():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.show()
 
@@ -173,7 +193,7 @@ def test_show_opens_window_when_not_open():
 
 def test_show_existing_window():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
     popup.show()
@@ -183,7 +203,7 @@ def test_show_existing_window():
 
 def test_hide_existing_window():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
     popup.hide()
@@ -193,7 +213,7 @@ def test_hide_existing_window():
 
 def test_hide_before_open_is_safe():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.hide()
 
@@ -203,7 +223,7 @@ def test_hide_before_open_is_safe():
 
 def test_close_existing_window():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
     popup.close()
@@ -214,7 +234,7 @@ def test_close_existing_window():
 
 def test_close_is_idempotent():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
     popup.close()
@@ -225,7 +245,7 @@ def test_close_is_idempotent():
 
 def test_closed_window_cannot_be_reopened():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
     popup.close()
@@ -236,7 +256,7 @@ def test_closed_window_cannot_be_reopened():
 
 def test_closed_window_cannot_be_shown():
     backend = FakeBackend()
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     popup.open()
     popup.close()
@@ -248,7 +268,7 @@ def test_closed_window_cannot_be_shown():
 def test_failed_startup_resets_window_state():
     backend = FakeBackend()
     backend.fail_start = True
-    popup = PopupWindow(backend=backend)
+    popup = make_popup(backend)
 
     with pytest.raises(RuntimeError, match="Window startup failed"):
         popup.open()
