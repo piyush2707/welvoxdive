@@ -264,7 +264,11 @@ def build_native_tools(
     return result
 
 
-def _parse_native_tool_call(message: dict[str, Any]) -> ToolCall:
+def _parse_native_tool_call(
+    message: dict[str, Any],
+    *,
+    from_untrusted_content: bool = False,
+) -> ToolCall:
     """Convert one native function call into a WelvoxDive ToolCall."""
 
     calls = message.get("tool_calls")
@@ -324,6 +328,7 @@ def _parse_native_tool_call(message: dict[str, Any]) -> ToolCall:
         tool=name.strip(),
         params=params,
         reason=reason,
+        from_untrusted_content=from_untrusted_content,
     )
 
 
@@ -613,13 +618,22 @@ class OpenAICompatibleProvider(Provider):
         problem = "no reply"
 
         for _ in range(1 + self._format_retries):
-            message = self._chat(messages, native_tools)
+            message = self._chat_message(messages, native_tools)
 
             native_calls = message.get("tool_calls")
 
             if native_calls:
                 try:
-                    return _parse_native_tool_call(message)
+                    return _parse_native_tool_call(
+                        message,
+                        from_untrusted_content=any(
+                            step.outcome in (
+                                StepOutcome.DONE,
+                                StepOutcome.FAILED,
+                            )
+                            for step in history
+                        ),
+                    )
                 except (ValueError, TypeError, RecursionError) as exc:
                     problem = str(exc)
                     messages = messages + [
@@ -670,9 +684,25 @@ class OpenAICompatibleProvider(Provider):
     def _chat(
         self,
         messages: list[dict[str, str]],
+    ) -> str:
+        """Return text content for backward-compatible direct callers."""
+
+        message = self._chat_message(messages)
+        content = message.get("content")
+
+        if not isinstance(content, str):
+            raise ProviderError(
+                "The AI service sent an invalid text reply."
+            )
+
+        return content
+
+    def _chat_message(
+        self,
+        messages: list[dict[str, str]],
         tools: Optional[list[dict[str, Any]]] = None,
     ) -> dict[str, Any]:
-        """Send a bounded request and return the assistant message."""
+        """Send a bounded request and return a validated assistant message."""
 
         payload = {
             "model": self._model,
@@ -769,6 +799,24 @@ class OpenAICompatibleProvider(Provider):
         if not isinstance(message, dict):
             raise ProviderError(
                 "The AI service sent an invalid assistant message."
+            )
+
+        content = message.get("content")
+        native_calls = message.get("tool_calls")
+
+        if content is not None and not isinstance(content, str):
+            raise ProviderError(
+                "The AI service sent an invalid assistant message."
+            )
+
+        if content is None and not native_calls:
+            raise ProviderError(
+                "The AI service sent an empty reply."
+            )
+
+        if native_calls is not None and not isinstance(native_calls, list):
+            raise ProviderError(
+                "The AI service sent invalid function calls."
             )
 
         return message
