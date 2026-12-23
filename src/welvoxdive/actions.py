@@ -1,8 +1,7 @@
-
 """Actions the agent can propose.
 
-An Action only describes something the agent wants to do. Creating one does
-nothing by itself. Every action must be checked by the permission layer.
+An Action only describes something the agent wants to do.
+Every action must pass through the permission layer before execution.
 """
 
 from __future__ import annotations
@@ -13,16 +12,18 @@ from typing import Any
 
 
 class ActionKind(str, Enum):
-    # Lower risk
     ANSWER = "answer"
     READ_SCREEN = "read_screen"
     READ_FILE = "read_file"
     OPEN_APP = "open_app"
     CLOSE_APP = "close_app"
+
+    MOVE_MOUSE = "move_mouse"
+    SCROLL = "scroll"
     CLICK = "click"
     TYPE_TEXT = "type_text"
+    PRESS_KEY = "press_key"
 
-    # Sensitive: these always ask the user first.
     WRITE_FILE = "write_file"
     COPY_FILE = "copy_file"
     MOVE_FILE = "move_file"
@@ -39,6 +40,9 @@ class ActionKind(str, Enum):
 SENSITIVE_KINDS = frozenset(
     {
         ActionKind.CLOSE_APP,
+        ActionKind.CLICK,
+        ActionKind.TYPE_TEXT,
+        ActionKind.PRESS_KEY,
         ActionKind.WRITE_FILE,
         ActionKind.COPY_FILE,
         ActionKind.MOVE_FILE,
@@ -56,15 +60,7 @@ SENSITIVE_KINDS = frozenset(
 
 @dataclass(frozen=True)
 class Action:
-    """One thing the agent wants to do.
-
-    from_untrusted_content must be True when the idea for this action came
-    from text found in a webpage, file, email or image rather than from
-    the user.
-
-    after_untrusted_content is set by the engine when the task has already
-    read outside content. The permission layer then asks before acting.
-    """
+    """One thing the agent wants to do."""
 
     kind: ActionKind
     description: str
@@ -75,7 +71,7 @@ class Action:
     def __post_init__(self) -> None:
         if not isinstance(self.kind, ActionKind):
             raise TypeError("kind must be an ActionKind")
-        if not self.description.strip():
+        if not isinstance(self.description, str) or not self.description.strip():
             raise ValueError("An action needs a description the user can read.")
 
     @property
