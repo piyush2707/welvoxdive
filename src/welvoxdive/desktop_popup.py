@@ -24,7 +24,7 @@ class DesktopPopup:
         return self._started and not self._closed
 
     def start(self) -> None:
-        """Start the desktop runtime, then launch the floating popup."""
+        """Start the runtime and launch the floating popup."""
         if self._closed:
             raise RuntimeError(
                 "A closed desktop popup cannot be restarted."
@@ -34,14 +34,14 @@ class DesktopPopup:
             return
 
         self.runtime.start()
+        self._started = True
 
         try:
             self.popup.start()
         except Exception:
+            self._started = False
             self.runtime.stop()
             raise
-
-        self._started = True
 
     def show(self) -> None:
         """Show the popup."""
@@ -55,18 +55,20 @@ class DesktopPopup:
         self.popup.show()
 
     def hide(self) -> None:
-        """Hide the popup without stopping the desktop runtime."""
-        if self._started and not self._closed:
+        """Hide the popup without stopping the runtime."""
+        if self.started:
             self.popup.hide()
 
     def close(self) -> None:
-        """Stop the popup and permanently close the runtime."""
+        """Permanently close the popup and desktop runtime."""
         if self._closed:
             return
 
         try:
             self.popup.close()
         finally:
-            self.runtime.close()
-            self._started = False
-            self._closed = True
+            try:
+                self.runtime.close()
+            finally:
+                self._started = False
+                self._closed = True
