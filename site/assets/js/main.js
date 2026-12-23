@@ -1,30 +1,22 @@
 
-(function () {
-  "use strict";
+"use strict";
 
-  const $ = (selector, root = document) =>
-    root.querySelector(selector);
+/* WELVOXDIVE WEBSITE INTERACTIONS */
 
-  const $$ = (selector, root = document) =>
-    Array.from(root.querySelectorAll(selector));
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => document.querySelectorAll(selector);
 
-  const reduceMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-  ).matches;
+/* --------------------------------
+   MOBILE NAVIGATION
+-------------------------------- */
 
-  /* YEAR */
+const menuToggle = $("#menuToggle");
+const navigation = $("#navigation");
 
-  $("#year").textContent = new Date().getFullYear();
-
-  /* MOBILE NAVIGATION */
-
-  const menuToggle = $("#menuToggle");
-  const navigation = $("#navigation");
-
-  menuToggle.addEventListener("click", function () {
+if (menuToggle && navigation) {
+  menuToggle.addEventListener("click", () => {
     const isOpen = navigation.classList.toggle("open");
 
-    menuToggle.classList.toggle("active", isOpen);
     menuToggle.setAttribute("aria-expanded", String(isOpen));
     menuToggle.setAttribute(
       "aria-label",
@@ -32,403 +24,442 @@
     );
   });
 
-  $$("a", navigation).forEach(function (link) {
-    link.addEventListener("click", function () {
+  navigation.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
       navigation.classList.remove("open");
-      menuToggle.classList.remove("active");
       menuToggle.setAttribute("aria-expanded", "false");
       menuToggle.setAttribute("aria-label", "Open navigation");
     });
   });
+}
 
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") {
-      navigation.classList.remove("open");
-      menuToggle.classList.remove("active");
-      menuToggle.setAttribute("aria-expanded", "false");
-    }
-  });
+/* --------------------------------
+   HEADER AND READING PROGRESS
+-------------------------------- */
 
-  /* SCROLL PROGRESS AND HEADER */
+const header = $("#siteHeader");
+const progress = $("#readingProgress");
 
-  const progress = $("#readingProgress");
-  const header = $("#siteHeader");
+function updatePageProgress() {
+  const scrollable =
+    document.documentElement.scrollHeight - window.innerHeight;
 
-  let scrollPending = false;
+  const percentage =
+    scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0;
 
-  function updateScroll() {
-    scrollPending = false;
-
-    const scrollable =
-      document.documentElement.scrollHeight - window.innerHeight;
-
-    const amount = scrollable > 0
-      ? window.scrollY / scrollable
-      : 0;
-
-    progress.style.transform =
-      "scaleX(" + Math.min(1, Math.max(0, amount)) + ")";
-
-    header.classList.toggle("scrolled", window.scrollY > 25);
+  if (progress) {
+    progress.style.width = `${Math.min(percentage, 100)}%`;
   }
 
-  window.addEventListener("scroll", function () {
-    if (!scrollPending) {
-      scrollPending = true;
-      window.requestAnimationFrame(updateScroll);
+  if (header) {
+    header.classList.toggle("scrolled", window.scrollY > 15);
+  }
+}
+
+window.addEventListener("scroll", updatePageProgress, {
+  passive: true
+});
+
+updatePageProgress();
+
+/* --------------------------------
+   COPYRIGHT YEAR
+-------------------------------- */
+
+const yearElement = $("#year");
+
+if (yearElement) {
+  yearElement.textContent = new Date().getFullYear();
+}
+
+/* --------------------------------
+   INTERACTIVE TASK DEMONSTRATION
+
+   This is a website simulation.
+   It does not control the computer.
+-------------------------------- */
+
+const taskInput = $("#taskInput");
+const sendButton = $("#sendButton");
+const stopButton = $("#stopButton");
+const approveButton = $("#approveButton");
+const denyButton = $("#denyButton");
+const resetButton = $("#resetDemo");
+
+const statusTitle = $("#statusTitle");
+const statusMessage = $("#statusMessage");
+const statusIndicator = $("#statusIndicator");
+const approvalPanel = $("#approvalPanel");
+const approvalText = $("#approvalText");
+const activityLog = $("#activityLog");
+const assistantPanel = $("#assistantPanel");
+
+let demoTimer = null;
+let demoState = "idle";
+let currentTask = "";
+
+function setDemoStatus(state, title, message) {
+  demoState = state;
+
+  if (assistantPanel) {
+    assistantPanel.dataset.state = state;
+  }
+
+  if (statusTitle) {
+    statusTitle.textContent = title;
+  }
+
+  if (statusMessage) {
+    statusMessage.textContent = message;
+  }
+
+  if (statusIndicator) {
+    const colors = {
+      idle: "#7bc79b",
+      planning: "#5da9d8",
+      approval: "#d8a64d",
+      executing: "#5da9d8",
+      completed: "#7bc79b",
+      denied: "#bd6262",
+      stopped: "#bd6262"
+    };
+
+    statusIndicator.style.background =
+      colors[state] || "#7bc79b";
+  }
+
+  if (approvalPanel) {
+    approvalPanel.hidden = state !== "approval";
+  }
+
+  if (sendButton) {
+    sendButton.hidden =
+      state === "planning" ||
+      state === "executing";
+  }
+
+  if (stopButton) {
+    stopButton.hidden =
+      state !== "planning" &&
+      state !== "approval" &&
+      state !== "executing";
+  }
+}
+
+function addActivity(message) {
+  if (!activityLog) return;
+
+  const emptyMessage = activityLog.querySelector(".log-empty");
+
+  if (emptyMessage) {
+    activityLog.innerHTML = "";
+  }
+
+  const entry = document.createElement("span");
+  entry.textContent = "• " + message;
+
+  activityLog.appendChild(entry);
+  activityLog.scrollTop = activityLog.scrollHeight;
+}
+
+function clearDemoTimer() {
+  if (demoTimer !== null) {
+    window.clearTimeout(demoTimer);
+    demoTimer = null;
+  }
+}
+
+function startDemo() {
+  if (!taskInput || demoState === "planning" ||
+      demoState === "approval" ||
+      demoState === "executing") {
+    return;
+  }
+
+  const task = taskInput.value.trim();
+
+  if (!task) {
+    taskInput.focus();
+    taskInput.setAttribute("aria-invalid", "true");
+    return;
+  }
+
+  taskInput.removeAttribute("aria-invalid");
+
+  currentTask = task;
+  clearDemoTimer();
+
+  if (activityLog) {
+    activityLog.innerHTML = "";
+  }
+
+  addActivity("Task received: " + currentTask);
+
+  setDemoStatus(
+    "planning",
+    "Preparing your task...",
+    "The demonstration is creating a sample action plan."
+  );
+
+  demoTimer = window.setTimeout(() => {
+    if (demoState !== "planning") return;
+
+    addActivity("Sample plan prepared.");
+    addActivity("Waiting for your approval.");
+
+    if (approvalText) {
+      approvalText.textContent =
+        'Allow the simulated task: "' + currentTask + '"?';
     }
-  }, { passive: true });
 
-  updateScroll();
-
-  /* SCROLL REVEALS */
-
-  const revealTargets = $$(".section-heading, .section-top, .feature-item, .process-item, .safety-layout, .download-panel, .docs-links, .demo-shell");
-
-  if ("IntersectionObserver" in window && !reduceMotion) {
-    const revealObserver = new IntersectionObserver(
-      function (entries, observer) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("visible");
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        threshold: 0.08,
-        rootMargin: "0px 0px -35px 0px"
-      }
+    setDemoStatus(
+      "approval",
+      "Your approval is needed.",
+      "Review the sample action before continuing."
     );
 
-    revealTargets.forEach(function (element) {
-      element.classList.add("reveal");
-      revealObserver.observe(element);
-    });
+    demoTimer = null;
+  }, 1400);
+}
+
+function approveDemo() {
+  if (demoState !== "approval") return;
+
+  clearDemoTimer();
+
+  addActivity("Approval granted in this simulation.");
+
+  setDemoStatus(
+    "executing",
+    "Working on your task...",
+    "Simulating the approved workflow."
+  );
+
+  demoTimer = window.setTimeout(() => {
+    if (demoState !== "executing") return;
+
+    addActivity("Sample task completed.");
+    addActivity("No real computer actions were performed.");
+
+    setDemoStatus(
+      "completed",
+      "Demonstration completed!",
+      "Your sample workflow has finished successfully."
+    );
+
+    demoTimer = null;
+  }, 2200);
+}
+
+function denyDemo() {
+  if (demoState !== "approval") return;
+
+  clearDemoTimer();
+
+  addActivity("Approval denied.");
+  addActivity("The simulated task was not executed.");
+
+  setDemoStatus(
+    "denied",
+    "Action denied.",
+    "Your decision was respected. Nothing was executed."
+  );
+}
+
+function stopDemo() {
+  if (
+    demoState !== "planning" &&
+    demoState !== "approval" &&
+    demoState !== "executing"
+  ) {
+    return;
   }
 
-  /* INTERACTIVE DEMONSTRATION */
+  clearDemoTimer();
 
-  const panel = $("#assistantPanel");
-  const taskInput = $("#taskInput");
-  const sendButton = $("#sendButton");
-  const stopButton = $("#stopButton");
-  const approveButton = $("#approveButton");
-  const denyButton = $("#denyButton");
-  const approvalPanel = $("#approvalPanel");
-  const approvalText = $("#approvalText");
-  const statusTitle = $("#statusTitle");
-  const statusMessage = $("#statusMessage");
-  const activityLog = $("#activityLog");
-  const resetButton = $("#resetDemo");
+  addActivity("Demonstration stopped by user.");
 
-  let timers = [];
-  let running = false;
-  let currentTask = "";
+  setDemoStatus(
+    "stopped",
+    "Demonstration stopped.",
+    "The simulated workflow has been cancelled."
+  );
+}
 
-  function clearTimers() {
-    timers.forEach(function (timer) {
-      clearTimeout(timer);
-    });
+function resetDemo() {
+  clearDemoTimer();
 
-    timers = [];
-  }
+  currentTask = "";
 
-  function later(callback, delay) {
-    timers.push(setTimeout(callback, delay));
-  }
-
-  function addLog(message) {
-    const empty = $(".log-empty", activityLog);
-
-    if (empty) {
-      empty.remove();
-    }
-
-    const line = document.createElement("div");
-    line.textContent = message;
-
-    activityLog.appendChild(line);
-    activityLog.scrollTop = activityLog.scrollHeight;
-  }
-
-  function setStatus(state, title, message) {
-    panel.dataset.state = state;
-    statusTitle.textContent = title;
-    statusMessage.textContent = message;
-
-    const waiting = state === "approval";
-    const busy = [
-      "thinking",
-      "planning",
-      "executing",
-      "approval"
-    ].includes(state);
-
-    approvalPanel.hidden = !waiting;
-    sendButton.hidden = busy;
-    stopButton.hidden = !busy;
-  }
-
-  function resetDemo() {
-    clearTimers();
-
-    running = false;
-    currentTask = "";
-
-    panel.dataset.state = "idle";
+  if (taskInput) {
     taskInput.value = "";
+    taskInput.removeAttribute("aria-invalid");
+  }
 
+  if (activityLog) {
     activityLog.innerHTML =
       '<span class="log-empty">Your activity will appear here.</span>';
-
-    approvalPanel.hidden = true;
-    sendButton.hidden = false;
-    stopButton.hidden = true;
-
-    setStatus(
-      "idle",
-      "Ready when you are.",
-      "Enter a task to begin the simulation."
-    );
   }
 
-  function startDemo() {
-    if (running) return;
+  setDemoStatus(
+    "idle",
+    "Ready when you are.",
+    "Enter a task to begin the simulation."
+  );
+}
 
-    currentTask = taskInput.value.trim();
-
-    if (!currentTask) {
-      taskInput.focus();
-      taskInput.setAttribute(
-        "placeholder",
-        "Enter a task first..."
-      );
-      return;
-    }
-
-    clearTimers();
-    running = true;
-
-    addLog("Your request: " + currentTask);
-
-    setStatus(
-      "thinking",
-      "Thinking...",
-      "Understanding your request."
-    );
-
-    later(function () {
-      setStatus(
-        "planning",
-        "Planning the task",
-        "Breaking the request into steps."
-      );
-
-      addLog("Plan created: inspect, organise and verify.");
-    }, 1100);
-
-    later(function () {
-      setStatus(
-        "executing",
-        "Reviewing the task",
-        "Preparing a proposed action."
-      );
-
-      addLog("Step 1: Review the requested operation.");
-    }, 2300);
-
-    later(function () {
-      running = false;
-
-      setStatus(
-        "approval",
-        "Approval required",
-        "Waiting for your decision."
-      );
-
-      approvalText.textContent =
-        "Allow this simulated action: " + currentTask + "?";
-
-      addLog("The demonstration is waiting for approval.");
-    }, 3500);
-  }
-
-  function approveDemo() {
-    if (panel.dataset.state !== "approval") return;
-
-    clearTimers();
-    running = true;
-
-    approvalPanel.hidden = true;
-
-    setStatus(
-      "executing",
-      "Executing simulation",
-      "Showing the next demonstration step."
-    );
-
-    addLog("You approved the simulated action.");
-
-    later(function () {
-      running = false;
-
-      setStatus(
-        "completed",
-        "Demonstration completed",
-        "No real files or computer actions were changed."
-      );
-
-      addLog("Finished. This was only a website simulation.");
-    }, 1400);
-
-    later(function () {
-      if (panel.dataset.state === "completed") {
-        resetDemo();
-      }
-    }, 6000);
-  }
-
-  function denyDemo() {
-    if (panel.dataset.state !== "approval") return;
-
-    clearTimers();
-    running = false;
-
-    approvalPanel.hidden = true;
-
-    addLog("You denied the simulated action.");
-
-    setStatus(
-      "denied",
-      "Action denied",
-      "The simulated operation was skipped."
-    );
-
-    later(resetDemo, 3500);
-  }
-
-  function stopDemo() {
-    if (!running && panel.dataset.state !== "approval") {
-      return;
-    }
-
-    clearTimers();
-    running = false;
-
-    addLog("Stopped by you.");
-
-    setStatus(
-      "stopped",
-      "Stopped",
-      "The demonstration has been stopped."
-    );
-
-    later(resetDemo, 3000);
-  }
-
+if (sendButton) {
   sendButton.addEventListener("click", startDemo);
+}
 
-  taskInput.addEventListener("keydown", function (event) {
+if (taskInput) {
+  taskInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
-      event.preventDefault();
       startDemo();
     }
   });
 
+  taskInput.addEventListener("input", () => {
+    taskInput.removeAttribute("aria-invalid");
+  });
+}
+
+if (approveButton) {
   approveButton.addEventListener("click", approveDemo);
+}
+
+if (denyButton) {
   denyButton.addEventListener("click", denyDemo);
+}
+
+if (stopButton) {
   stopButton.addEventListener("click", stopDemo);
+}
+
+if (resetButton) {
   resetButton.addEventListener("click", resetDemo);
+}
 
-  resetDemo();
+/* --------------------------------
+   SAFETY LEVEL SELECTOR
 
-  /* PERMISSION LEVEL SELECTOR */
+   These are illustrative website
+   descriptions, not live runtime
+   permission controls.
+-------------------------------- */
 
-  const permissionLevels = [
-    {
-      title: "Level 0: Chat only",
-      description:
-        "Answers questions. It cannot see or control your computer.",
-      values: ["Allowed", "Not allowed", "Not allowed", "Not allowed"]
-    },
-    {
-      title: "Level 1: Observe",
-      description:
-        "Can inspect the screen when requested, but does not perform computer actions.",
-      values: ["Allowed", "Allowed", "Not allowed", "Not allowed"]
-    },
-    {
-      title: "Level 2: Ask first",
-      description:
-        "Proposes actions and waits for your approval before carrying them out.",
-      values: ["Allowed", "Allowed", "Approval required", "Approval required"]
-    },
-    {
-      title: "Level 3: Trusted tasks",
-      description:
-        "Can perform permitted low-risk tasks while sensitive actions still require approval.",
-      values: ["Allowed", "Allowed", "Allowed for permitted tasks", "Approval required"]
-    }
-  ];
+const safetyData = {
+  0: {
+    title: "Level 0: Chat only",
+    description:
+      "Answers questions. It cannot see or control your computer.",
+    permissions: [
+      ["Chat", "Allowed"],
+      ["Screen access", "Disabled"],
+      ["Computer actions", "Disabled"],
+      ["Approval", "Not applicable"]
+    ]
+  },
 
-  const permissionNames = [
-    "Answer questions",
-    "Read the screen",
-    "Low-risk computer actions",
-    "Sensitive actions"
-  ];
+  1: {
+    title: "Level 1: Observe",
+    description:
+      "Allows observation capabilities where supported, without performing computer actions.",
+    permissions: [
+      ["Chat", "Allowed"],
+      ["Screen observation", "Illustrative"],
+      ["Computer actions", "Disabled"],
+      ["Approval", "Required for changes"]
+    ]
+  },
 
-  const levelButtons = $$(".safety-level");
-  const safetyTitle = $("#safetyTitle");
-  const safetyDescription = $("#safetyDescription");
-  const permissionRows = $("#permissionRows");
+  2: {
+    title: "Level 2: Ask first",
+    description:
+      "Actions are presented for your review before they can proceed.",
+    permissions: [
+      ["Chat", "Allowed"],
+      ["Screen observation", "If permitted"],
+      ["Computer actions", "Approval required"],
+      ["Approval", "Before action"]
+    ]
+  },
 
-  function showPermissionLevel(level) {
-    const selected = permissionLevels[level];
+  3: {
+    title: "Level 3: Trusted tasks",
+    description:
+      "A conceptual mode for predefined trusted tasks, subject to runtime safeguards and permission boundaries.",
+    permissions: [
+      ["Chat", "Allowed"],
+      ["Screen observation", "If permitted"],
+      ["Trusted tasks", "Configured actions"],
+      ["Sensitive actions", "Explicit approval"]
+    ]
+  }
+};
 
-    if (!selected) return;
+const safetyLevels = $$("#safetyLevels .safety-level");
+const safetyTitle = $("#safetyTitle");
+const safetyDescription = $("#safetyDescription");
+const permissionRows = $("#permissionRows");
 
-    levelButtons.forEach(function (button) {
-      const active = Number(button.dataset.level) === level;
+function selectSafetyLevel(level) {
+  const data = safetyData[level];
 
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-pressed", String(active));
-    });
+  if (!data) return;
 
-    safetyTitle.textContent = selected.title;
-    safetyDescription.textContent = selected.description;
+  safetyLevels.forEach((button) => {
+    const isActive = button.dataset.level === String(level);
 
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+
+  if (safetyTitle) {
+    safetyTitle.textContent = data.title;
+  }
+
+  if (safetyDescription) {
+    safetyDescription.textContent = data.description;
+  }
+
+  if (permissionRows) {
     permissionRows.innerHTML = "";
 
-    selected.values.forEach(function (value, index) {
+    data.permissions.forEach(([name, value]) => {
       const row = document.createElement("div");
       row.className = "permission-row";
 
-      const name = document.createElement("span");
-      name.textContent = permissionNames[index];
+      const label = document.createElement("span");
+      label.textContent = name;
 
-      const result = document.createElement("strong");
-      result.className = "permission-value";
-      result.textContent = value;
+      const status = document.createElement("strong");
+      status.textContent = value;
 
-      if (value === "Not allowed") {
-        result.classList.add("no");
-      }
-
-      row.appendChild(name);
-      row.appendChild(result);
-
+      row.append(label, status);
       permissionRows.appendChild(row);
     });
   }
+}
 
-  levelButtons.forEach(function (button) {
-    button.addEventListener("click", function () {
-      showPermissionLevel(Number(button.dataset.level));
-    });
+safetyLevels.forEach((button) => {
+  button.addEventListener("click", () => {
+    selectSafetyLevel(button.dataset.level);
   });
+});
 
-  showPermissionLevel(0);
+selectSafetyLevel(0);
 
-})();
+/* --------------------------------
+   EXTERNAL LINK SAFETY
+-------------------------------- */
+
+$$('a[target="_blank"]').forEach((link) => {
+  link.setAttribute("rel", "noopener noreferrer");
+});
+
+/* --------------------------------
+   INITIALISE
+-------------------------------- */
+
+resetDemo();
