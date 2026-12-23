@@ -536,7 +536,13 @@ class OpenAICompatibleProvider(Provider):
             **self._extra_body,
         }
 
-        headers = {"Content-Type": "application/json"}
+        headers = {
+            "Content-Type": "application/json",
+            "User-Agent": (
+                "WelvoxDive/0.0.1 "
+                "(+https://github.com/piyush2707/welvoxdive)"
+            ),
+        }
 
         if self._api_key:
             headers["Authorization"] = f"Bearer {self._api_key}"
