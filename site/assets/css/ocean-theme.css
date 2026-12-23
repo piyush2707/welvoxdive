@@ -59,10 +59,12 @@ body {
   color: #ffffff;
 }
 
+/* Light-blue typography changed to black */
+
 .hero-italic,
 .hero-overline,
 .eyebrow {
-  color: #bcecff;
+  color: #000000;
 }
 
 .hero-description {
