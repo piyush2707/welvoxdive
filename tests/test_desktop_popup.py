@@ -1,3 +1,4 @@
+
 import pytest
 
 from welvoxdive.desktop_popup import DesktopPopup
@@ -241,3 +242,34 @@ def test_default_runtime_is_supported_type():
     desktop = DesktopPopup()
 
     assert isinstance(desktop.runtime, DesktopRuntime)
+
+
+def test_started_state_is_set_before_popup_launch():
+    runtime = FakeRuntime()
+
+    class ObservingPopup:
+        desktop = None
+
+        def start(self):
+            assert self.desktop.started is True
+
+        def show(self):
+            pass
+
+        def hide(self):
+            pass
+
+        def close(self):
+            pass
+
+    popup = ObservingPopup()
+    desktop = DesktopPopup(
+        runtime=runtime,
+        popup=popup,
+    )
+    popup.desktop = desktop
+
+    desktop.start()
+
+    assert desktop.started is True
+    assert runtime.state is RuntimeState.RUNNING
