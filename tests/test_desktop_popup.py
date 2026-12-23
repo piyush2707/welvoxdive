@@ -201,9 +201,18 @@ def test_runtime_failure_prevents_popup_start(desktop_parts):
 
 
 def test_popup_failure_stops_runtime():
-    class FailingApplication(PopupApplication):
+    class FailingApplication:
         def start(self):
             raise RuntimeError("Popup startup failed.")
+
+        def show(self):
+            pass
+
+        def hide(self):
+            pass
+
+        def close(self):
+            pass
 
     runtime = FakeRuntime()
     desktop = DesktopPopup(
@@ -239,7 +248,7 @@ def test_closed_desktop_cannot_show(desktop_parts):
 
 
 def test_default_runtime_is_supported_type():
-    desktop = DesktopPopup()
+    desktop = DesktopPopup(popup=object())
 
     assert isinstance(desktop.runtime, DesktopRuntime)
 
