@@ -1,3 +1,4 @@
+
 """The permission layer.
 
 Every action must pass through PermissionPolicy.check() before it runs.
@@ -11,14 +12,15 @@ from datetime import datetime, timezone
 from enum import Enum, IntEnum
 from typing import Iterable
 
+from .action_history import ActionHistory, HistoryEvent
 from .actions import SENSITIVE_KINDS, Action, ActionKind
 
 
 class PermissionLevel(IntEnum):
-    CHAT_ONLY = 0  # answer questions, nothing else
-    OBSERVE = 1  # may read the screen, no clicks, typing or file access
-    ASK_FIRST = 2  # proposes every action and waits for approval
-    TRUSTED = 3  # runs low-risk actions alone, still asks for sensitive ones
+    CHAT_ONLY = 0
+    OBSERVE = 1
+    ASK_FIRST = 2
+    TRUSTED = 3
 
 
 class Decision(str, Enum):
@@ -44,7 +46,14 @@ class AuditEntry:
 
 
 class PermissionPolicy:
-    """Decides whether an action is allowed, needs approval, or is denied."""
+    """Decide permissions and maintain an auditable action history."""
+
+    _OUTCOME_EVENTS = {
+        "approved": HistoryEvent.APPROVED,
+        "rejected": HistoryEvent.REJECTED,
+        "executed": HistoryEvent.EXECUTED,
+        "failed": HistoryEvent.FAILED,
+    }
 
     def __init__(
         self,
@@ -52,14 +61,20 @@ class PermissionPolicy:
         *,
         screen_capture: bool = False,
         extra_always_ask: Iterable[ActionKind] = (),
+        history: ActionHistory | None = None,
     ) -> None:
         self._level = PermissionLevel(level)
         self.screen_capture = screen_capture
-        self._extra_always_ask = frozenset(ActionKind(k) for k in extra_always_ask)
+        self._extra_always_ask = frozenset(
+            ActionKind(k) for k in extra_always_ask
+        )
         self._stopped = False
         self._audit: list[AuditEntry] = []
 
-    # state
+        if history is not None and not isinstance(history, ActionHistory):
+            raise TypeError("history must be an ActionHistory or None.")
+
+        self._history = history if history is not None else ActionHistory()
 
     @property
     def level(self) -> PermissionLevel:
@@ -70,7 +85,7 @@ class PermissionPolicy:
 
     @property
     def always_ask(self) -> frozenset[ActionKind]:
-        """Sensitive actions always ask. Config can add to this list, never remove."""
+        """Sensitive actions always ask. Config can add to this list."""
         return SENSITIVE_KINDS | self._extra_always_ask
 
     @property
@@ -86,13 +101,51 @@ class PermissionPolicy:
 
     @property
     def audit(self) -> tuple[AuditEntry, ...]:
+        """Return the legacy immutable permission audit snapshot."""
         return tuple(self._audit)
 
-    # decisions
+    @property
+    def history_entries(self):
+        """Return an immutable snapshot of verified action history."""
+        return self._history.entries
+
+    def verify_history(self) -> bool:
+        """Check the integrity of the action history."""
+        return self._history.verify()
+
+    def record_outcome(
+        self,
+        action: Action,
+        outcome: str,
+        reason: str,
+    ) -> None:
+        """Record approval, rejection, execution, or failure.
+
+        Call this when an authorized action reaches the corresponding
+        lifecycle outcome. Permission checks are recorded automatically.
+        """
+        if not isinstance(action, Action):
+            raise TypeError("action must be an Action.")
+
+        if not isinstance(outcome, str):
+            raise TypeError("outcome must be a string.")
+
+        event = self._OUTCOME_EVENTS.get(outcome)
+
+        if event is None:
+            raise ValueError(
+                "outcome must be approved, rejected, executed, or failed."
+            )
+
+        self._history.record(action, event, reason)
 
     def check(self, action: Action) -> Verdict:
-        """Decide about an action and record it in the audit log."""
+        """Decide about an action and record the permission decision."""
+        if not isinstance(action, Action):
+            raise TypeError("action must be an Action.")
+
         verdict = self._evaluate(action)
+
         self._audit.append(
             AuditEntry(
                 time=datetime.now(timezone.utc),
@@ -103,6 +156,14 @@ class PermissionPolicy:
                 after_untrusted_content=action.after_untrusted_content,
             )
         )
+
+        self._history.record(
+            action,
+            HistoryEvent.PERMISSION_CHECK,
+            verdict.reason,
+            decision=verdict.decision.value,
+        )
+
         return verdict
 
     def _evaluate(self, action: Action) -> Verdict:
@@ -120,16 +181,33 @@ class PermissionPolicy:
 
         if action.kind is ActionKind.READ_SCREEN:
             if self._level < PermissionLevel.OBSERVE:
-                return Verdict(Decision.DENY, "Reading the screen needs level 1 or higher.")
+                return Verdict(
+                    Decision.DENY,
+                    "Reading the screen needs level 1 or higher.",
+                )
+
             if not self.screen_capture:
-                return Verdict(Decision.DENY, "Screen capture has not been allowed by the user.")
-            return Verdict(Decision.ALLOW, "Screen capture is allowed by the user.")
+                return Verdict(
+                    Decision.DENY,
+                    "Screen capture has not been allowed by the user.",
+                )
+
+            return Verdict(
+                Decision.ALLOW,
+                "Screen capture is allowed by the user.",
+            )
 
         if self._level < PermissionLevel.ASK_FIRST:
-            return Verdict(Decision.DENY, "This action needs level 2 or higher.")
+            return Verdict(
+                Decision.DENY,
+                "This action needs level 2 or higher.",
+            )
 
         if action.kind in self.always_ask:
-            return Verdict(Decision.ASK, "Sensitive action: always asks first.")
+            return Verdict(
+                Decision.ASK,
+                "Sensitive action: always asks first.",
+            )
 
         if action.after_untrusted_content:
             return Verdict(
@@ -138,6 +216,12 @@ class PermissionPolicy:
             )
 
         if self._level is PermissionLevel.ASK_FIRST:
-            return Verdict(Decision.ASK, "Level 2 asks before every action.")
+            return Verdict(
+                Decision.ASK,
+                "Level 2 asks before every action.",
+            )
 
-        return Verdict(Decision.ALLOW, "Low-risk action at level 3.")
+        return Verdict(
+            Decision.ALLOW,
+            "Low-risk action at level 3.",
+        )
