@@ -12,6 +12,8 @@ const toolbarButtons = document.querySelectorAll(
 
 let paused = false;
 let activePanel = null;
+let runtimeStatus = null;
+
 const activityHistory = ["WelvoxDive popup opened"];
 
 function recordActivity(message) {
@@ -49,7 +51,48 @@ function setAnimationPaused(shouldPause) {
   if (statusText) {
     statusText.textContent = paused
       ? "Taking a moment by the water"
-      : "Riding into your workflow";
+      : runtimeStatus
+        ? `Runtime connected · ${runtimeStatus.state}`
+        : "Riding into your workflow";
+  }
+}
+
+async function connectRuntimeBridge() {
+  if (
+    !window.pywebview ||
+    !window.pywebview.api ||
+    typeof window.pywebview.api.get_status !== "function"
+  ) {
+    return;
+  }
+
+  try {
+    const status = await window.pywebview.api.get_status();
+
+    if (
+      !status ||
+      typeof status.state !== "string" ||
+      typeof status.supported !== "boolean" ||
+      !Array.isArray(status.capabilities)
+    ) {
+      throw new Error("Invalid runtime status response.");
+    }
+
+    runtimeStatus = status;
+
+    if (statusText && !paused) {
+      statusText.textContent = `Runtime connected · ${status.state}`;
+    }
+
+    recordActivity(`Desktop runtime connected: ${status.state}`);
+    recordActivity(
+      status.supported
+        ? "This platform is supported"
+        : "This platform is not currently supported"
+    );
+  } catch (error) {
+    runtimeStatus = null;
+    recordActivity("Desktop runtime connection unavailable");
   }
 }
 
@@ -105,9 +148,7 @@ function openPanel(title, content) {
   popup.append(panel);
   activePanel = panel;
 
-  const firstControl = panel.querySelector(
-    "input, button"
-  );
+  const firstControl = panel.querySelector("input, button");
 
   if (firstControl) {
     firstControl.focus();
@@ -205,7 +246,12 @@ function openMenu() {
         "○ Waiting for your approval to move them";
     }
 
-    setStatus("Riding into your workflow");
+    setStatus(
+      runtimeStatus
+        ? `Runtime connected · ${runtimeStatus.state}`
+        : "Riding into your workflow"
+    );
+
     closePanel();
   });
 
@@ -216,7 +262,9 @@ function openMenu() {
 if (stopButton) {
   stopButton.addEventListener("click", () => {
     setAnimationPaused(!paused);
-    recordActivity(paused ? "Ocean animation paused" : "Ocean animation resumed");
+    recordActivity(
+      paused ? "Ocean animation paused" : "Ocean animation resumed"
+    );
   });
 }
 
@@ -278,5 +326,11 @@ document.addEventListener("visibilitychange", () => {
     );
   }
 });
+
+window.addEventListener("pywebviewready", connectRuntimeBridge);
+
+if (window.pywebview && window.pywebview.api) {
+  connectRuntimeBridge();
+}
 
 setAnimationPaused(false);
