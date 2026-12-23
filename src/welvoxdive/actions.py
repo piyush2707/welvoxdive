@@ -24,6 +24,9 @@ class ActionKind(str, Enum):
     TYPE_TEXT = "type_text"
     PRESS_KEY = "press_key"
 
+    BROWSER_NAVIGATE = "browser_navigate"
+    BROWSER_INSPECT = "browser_inspect"
+
     WRITE_FILE = "write_file"
     COPY_FILE = "copy_file"
     MOVE_FILE = "move_file"
@@ -41,6 +44,7 @@ SENSITIVE_KINDS = frozenset(
     {
         ActionKind.CLOSE_APP,
         ActionKind.PRESS_KEY,
+        ActionKind.BROWSER_NAVIGATE,
         ActionKind.WRITE_FILE,
         ActionKind.COPY_FILE,
         ActionKind.MOVE_FILE,
@@ -69,7 +73,7 @@ class Action:
     def __post_init__(self) -> None:
         if not isinstance(self.kind, ActionKind):
             raise TypeError("kind must be an ActionKind")
-        if not self.description.strip():
+        if not isinstance(self.description, str) or not self.description.strip():
             raise ValueError("An action needs a description the user can read.")
 
     @property
