@@ -149,11 +149,7 @@ class PopupWindow:
         self,
         on_ready: Callable[[], None] | None = None,
     ) -> None:
-        """Create the window and start its GUI loop.
-
-        The optional callback runs through pywebview's startup
-        worker, keeping background services out of the GUI thread.
-        """
+        """Create the window and start its GUI loop."""
         if self._closed:
             raise RuntimeError("A closed popup window cannot be reopened.")
 
@@ -174,14 +170,18 @@ class PopupWindow:
             on_top=self.on_top,
         )
 
+        # Mark the window open before starting the blocking GUI loop.
+        self._opened = True
+
         try:
             self.backend.start(on_ready=on_ready)
         except Exception:
-            self.backend.close()
-            self._window = None
+            try:
+                self.backend.close()
+            finally:
+                self._window = None
+                self._opened = False
             raise
-
-        self._opened = True
 
     def show(self) -> None:
         if self._closed:
