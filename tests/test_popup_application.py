@@ -53,14 +53,13 @@ def application_parts():
     shortcut_backend = FakeShortcutBackend()
 
     popup = PopupWindow(backend=window_backend)
-    shortcut = PopupShortcutController(
-        on_trigger=lambda: None,
-        backend=shortcut_backend,
-    )
 
-    app = PopupApplication(
-        popup=popup,
-        shortcut=shortcut,
+    app = PopupApplication(popup=popup)
+
+    # Connect the fake global shortcut to the real application toggle.
+    app.shortcut = PopupShortcutController(
+        on_trigger=app.toggle,
+        backend=shortcut_backend,
     )
 
     return app, window_backend, shortcut_backend
