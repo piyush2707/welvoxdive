@@ -120,3 +120,64 @@ def test_manager_does_not_execute_application():
 
     assert result.approved
     assert result.app_id == "browser"
+
+
+def test_wrong_app_does_not_consume_authorization():
+    manager, _ = make_manager(PermissionLevel.TRUSTED)
+
+    result = manager.request_open("browser")
+
+    with pytest.raises(PermissionError):
+        manager.consume_authorization(
+            authorization_token=result.authorization_token,
+            app_id="editor",
+            operation=ApplicationOperation.OPEN,
+        )
+
+    request = manager.consume_authorization(
+        authorization_token=result.authorization_token,
+        app_id="browser",
+        operation=ApplicationOperation.OPEN,
+    )
+
+    assert request.app.app_id == "browser"
+
+
+def test_wrong_operation_does_not_consume_authorization():
+    manager, _ = make_manager(PermissionLevel.TRUSTED)
+
+    result = manager.request_open("browser")
+
+    with pytest.raises(PermissionError):
+        manager.consume_authorization(
+            authorization_token=result.authorization_token,
+            app_id="browser",
+            operation=ApplicationOperation.CLOSE,
+        )
+
+    request = manager.consume_authorization(
+        authorization_token=result.authorization_token,
+        app_id="browser",
+        operation=ApplicationOperation.OPEN,
+    )
+
+    assert request.operation is ApplicationOperation.OPEN
+
+
+def test_authorization_can_only_be_consumed_once():
+    manager, _ = make_manager(PermissionLevel.TRUSTED)
+
+    result = manager.request_open("browser")
+
+    manager.consume_authorization(
+        authorization_token=result.authorization_token,
+        app_id="browser",
+        operation=ApplicationOperation.OPEN,
+    )
+
+    with pytest.raises(PermissionError):
+        manager.consume_authorization(
+            authorization_token=result.authorization_token,
+            app_id="browser",
+            operation=ApplicationOperation.OPEN,
+        )
