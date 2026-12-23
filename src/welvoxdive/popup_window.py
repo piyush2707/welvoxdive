@@ -10,12 +10,6 @@ from welvoxdive.popup_ui import get_popup_ui_file
 class WindowBackend(Protocol):
     """Interface for a native window backend."""
 
-    def get_screen_bounds(
-        self,
-    ) -> tuple[int, int, int, int] | None:
-        """Return the first screen's x, y, width and height."""
-        ...
-
     def create_window(
         self,
         title: str,
@@ -195,7 +189,15 @@ class PopupWindow:
         self,
     ) -> tuple[int, int, int | None, int | None]:
         """Calculate a top-centred position within the first display."""
-        screen_bounds = self.backend.get_screen_bounds()
+        screen_reader = getattr(self.backend, "get_screen_bounds", None)
+
+        if not callable(screen_reader):
+            return self.width, self.height, None, None
+
+        try:
+            screen_bounds = screen_reader()
+        except (AttributeError, TypeError, ValueError):
+            return self.width, self.height, None, None
 
         if screen_bounds is None:
             return self.width, self.height, None, None
@@ -205,8 +207,8 @@ class PopupWindow:
         if screen_width <= 0 or screen_height <= 0:
             return self.width, self.height, None, None
 
-        window_width = min(self.width, max(200, screen_width))
-        window_height = min(self.height, max(100, screen_height))
+        window_width = min(self.width, screen_width)
+        window_height = min(self.height, screen_height)
 
         x = screen_x + (screen_width - window_width) // 2
         top_margin = min(40, max(0, screen_height - window_height))
