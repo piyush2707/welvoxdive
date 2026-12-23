@@ -15,6 +15,7 @@ class ActionKind(str, Enum):
     ANSWER = "answer"
     READ_SCREEN = "read_screen"
     READ_FILE = "read_file"
+    READ_SYSTEM_STATUS = "read_system_status"
     OPEN_APP = "open_app"
     CLOSE_APP = "close_app"
 
@@ -29,6 +30,9 @@ class ActionKind(str, Enum):
 
     VOICE_LISTEN = "voice_listen"
     VOICE_WAKE_PHRASE = "voice_wake_phrase"
+
+    CLIPBOARD_READ = "clipboard_read"
+    CLIPBOARD_WRITE = "clipboard_write"
 
     WRITE_FILE = "write_file"
     COPY_FILE = "copy_file"
@@ -50,6 +54,8 @@ SENSITIVE_KINDS = frozenset(
         ActionKind.BROWSER_NAVIGATE,
         ActionKind.VOICE_LISTEN,
         ActionKind.VOICE_WAKE_PHRASE,
+        ActionKind.CLIPBOARD_READ,
+        ActionKind.CLIPBOARD_WRITE,
         ActionKind.WRITE_FILE,
         ActionKind.COPY_FILE,
         ActionKind.MOVE_FILE,
