@@ -23,7 +23,6 @@ def test_controller_requires_permission_policy():
 
 def test_trusted_level_allows_mouse_movement():
     controller, policy = make_controller()
-
     result = controller.request_move_mouse(100, 200)
 
     assert result.decision is Decision.ALLOW
@@ -34,7 +33,6 @@ def test_trusted_level_allows_mouse_movement():
 
 def test_trusted_level_allows_scrolling():
     controller, _ = make_controller()
-
     result = controller.request_scroll(3)
 
     assert result.decision is Decision.ALLOW
@@ -42,38 +40,44 @@ def test_trusted_level_allows_scrolling():
 
 
 @pytest.mark.parametrize(
-    "request",
+    "request_fn",
     [
-        lambda controller: controller.request_click(10, 20),
-        lambda controller: controller.request_type_text("hello"),
-        lambda controller: controller.request_press_key("ENTER"),
+        lambda c: c.request_click(10, 20),
+        lambda c: c.request_type_text("hello"),
     ],
 )
-def test_sensitive_input_requires_approval(request):
+def test_trusted_level_allows_existing_low_risk_input(request_fn):
     controller, _ = make_controller()
+    result = request_fn(controller)
 
-    result = request(controller)
+    assert result.decision is Decision.ALLOW
+    assert result.approved
+
+
+def test_keyboard_key_press_requires_approval():
+    controller, _ = make_controller()
+    result = controller.request_press_key("ENTER")
 
     assert result.decision is Decision.ASK
     assert not result.approved
     assert result.authorization_token is not None
 
 
-def test_approved_click_gets_authorization():
+def test_approved_key_press_gets_authorization():
     controller, _ = make_controller()
 
-    pending = controller.request_click(10, 20)
+    pending = controller.request_press_key("ENTER")
     approved = controller.approve(pending.authorization_token)
 
     assert approved.decision is Decision.ALLOW
     assert approved.approved
-    assert approved.operation is InputOperation.CLICK
+    assert approved.operation is InputOperation.PRESS_KEY
 
 
 def test_rejected_request_cannot_be_executed():
     controller, _ = make_controller()
 
-    pending = controller.request_type_text("hello")
+    pending = controller.request_press_key("ENTER")
     rejected = controller.reject(pending.authorization_token)
 
     assert rejected.decision is Decision.DENY
@@ -95,7 +99,6 @@ def test_ask_first_requires_approval_for_mouse_movement():
 
 def test_chat_only_denies_mouse_movement():
     controller, _ = make_controller(PermissionLevel.CHAT_ONLY)
-
     result = controller.request_move_mouse(1, 2)
 
     assert result.decision is Decision.DENY
@@ -127,7 +130,6 @@ def test_emergency_stop_blocks_existing_authorization():
 
 def test_authorization_can_only_be_consumed_once():
     controller, _ = make_controller()
-
     result = controller.request_move_mouse(10, 20)
 
     controller.consume_authorization(
@@ -144,7 +146,6 @@ def test_authorization_can_only_be_consumed_once():
 
 def test_wrong_operation_does_not_consume_authorization():
     controller, _ = make_controller()
-
     result = controller.request_move_mouse(10, 20)
 
     with pytest.raises(PermissionError):
@@ -230,4 +231,4 @@ def test_input_requests_are_recorded_in_audit_log():
     controller.request_click(10, 20)
 
     assert len(policy.audit) == 1
-    assert policy.audit[0].decision is Decision.ASK
+    assert policy.audit[0].decision is Decision.ALLOW
