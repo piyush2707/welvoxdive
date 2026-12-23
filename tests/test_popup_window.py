@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 import pytest
@@ -6,7 +7,7 @@ from welvoxdive.popup_window import PopupWindow
 
 
 class FakeBackend:
-    def __init__(self):
+    def __init__(self, screen_bounds=(0, 0, 1920, 1080)):
         self.created = []
         self.started = 0
         self.shown = 0
@@ -15,10 +16,14 @@ class FakeBackend:
         self.on_ready = None
         self.popup = None
         self.open_state_during_start = None
+        self.screen_bounds = screen_bounds
         self.fail_start = False
         self.fail_show = False
         self.fail_hide = False
         self.fail_close = False
+
+    def get_screen_bounds(self):
+        return self.screen_bounds
 
     def create_window(
         self,
@@ -28,6 +33,8 @@ class FakeBackend:
         height,
         resizable,
         on_top,
+        x=None,
+        y=None,
     ):
         window = {
             "title": title,
@@ -36,6 +43,8 @@ class FakeBackend:
             "height": height,
             "resizable": resizable,
             "on_top": on_top,
+            "x": x,
+            "y": y,
         }
         self.created.append(window)
         return window
@@ -140,6 +149,90 @@ def test_open_creates_native_window_with_bundled_ui():
 
     ui_path = Path(window["url"].removeprefix("file://"))
     assert ui_path.name == "index.html"
+
+
+def test_popup_is_positioned_at_top_middle_of_screen():
+    backend = FakeBackend((0, 0, 1920, 1080))
+    popup = make_popup(backend)
+
+    popup.open()
+
+    window = backend.created[0]
+    assert window["x"] == (1920 - 654) // 2
+    assert window["y"] == 40
+
+
+def test_popup_respects_screen_origin():
+    backend = FakeBackend((100, 50, 1600, 900))
+    popup = make_popup(backend)
+
+    popup.open()
+
+    window = backend.created[0]
+    assert window["x"] == 100 + (1600 - 654) // 2
+    assert window["y"] == 90
+
+
+def test_popup_fits_smaller_screen():
+    backend = FakeBackend((0, 0, 800, 600))
+    popup = make_popup(backend)
+
+    popup.open()
+
+    window = backend.created[0]
+    assert window["width"] == 654
+    assert window["height"] == 600
+    assert window["x"] == 73
+    assert window["y"] == 0
+
+
+def test_popup_fits_narrow_screen():
+    backend = FakeBackend((0, 0, 500, 900))
+    popup = make_popup(backend)
+
+    popup.open()
+
+    window = backend.created[0]
+    assert window["width"] == 500
+    assert window["height"] == 844
+    assert window["x"] == 0
+    assert window["y"] == 40
+
+
+def test_popup_handles_screen_smaller_than_minimum_window_size():
+    backend = FakeBackend((0, 0, 180, 400))
+    popup = make_popup(backend)
+
+    popup.open()
+
+    window = backend.created[0]
+    assert window["width"] == 180
+    assert window["height"] == 400
+    assert window["x"] == 0
+    assert window["y"] == 0
+
+
+@pytest.mark.parametrize(
+    "screen_bounds",
+    [
+        None,
+        (0, 0, 0, 1080),
+        (0, 0, 1920, 0),
+    ],
+)
+def test_popup_uses_default_size_when_screen_bounds_are_unavailable(
+    screen_bounds,
+):
+    backend = FakeBackend(screen_bounds)
+    popup = make_popup(backend)
+
+    popup.open()
+
+    window = backend.created[0]
+    assert window["width"] == 654
+    assert window["height"] == 844
+    assert window["x"] is None
+    assert window["y"] is None
 
 
 def test_window_is_marked_open_before_backend_starts():
