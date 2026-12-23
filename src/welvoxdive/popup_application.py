@@ -3,8 +3,6 @@
 
 from __future__ import annotations
 
-from typing import Callable
-
 from welvoxdive.popup_window import PopupWindow
 from welvoxdive.shortcut import PopupShortcutController
 
@@ -38,12 +36,6 @@ class PopupApplication:
             on_trigger=self.toggle
         )
 
-        if shortcut is not None:
-            if not callable(getattr(shortcut, "start", None)):
-                raise TypeError("shortcut must provide start().")
-            if not callable(getattr(shortcut, "stop", None)):
-                raise TypeError("shortcut must provide stop().")
-
     @property
     def started(self) -> bool:
         return self._started and not self._closed
@@ -62,14 +54,17 @@ class PopupApplication:
         if self._started:
             return
 
+        # Set state before opening: pywebview's GUI loop blocks this thread.
+        self._started = True
+        self._visible = True
+
         try:
             self.popup.open(on_ready=self.shortcut.start)
         except Exception:
+            self._started = False
+            self._visible = False
             self.shortcut.stop()
             raise
-
-        self._visible = True
-        self._started = True
 
     def toggle(self) -> None:
         """Show or hide the popup when the global shortcut is pressed."""
