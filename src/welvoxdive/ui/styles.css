@@ -20,7 +20,8 @@ body {
     linear-gradient(125deg, #0d3049, #081a30 72%);
 }
 
-button {
+button,
+input {
   font: inherit;
 }
 
@@ -66,6 +67,7 @@ button {
 }
 
 .popup-window {
+  position: relative;
   width: min(654px, 100%);
   height: min(844px, calc(100vh - 68px));
   min-height: 620px;
@@ -184,15 +186,19 @@ button {
 .toolbar-actions button {
   padding: 2px;
   border: 0;
+  border-radius: 6px;
   background: transparent;
   color: #47657e;
   font-size: 22px;
   cursor: pointer;
-  transition: color .2s ease, transform .2s ease;
+  transition: color .2s ease, transform .2s ease,
+    background .2s ease;
 }
 
-.toolbar-actions button:hover {
+.toolbar-actions button:hover,
+.toolbar-actions button[aria-expanded="true"] {
   color: #087b91;
+  background: #e8f6f5;
   transform: translateY(-2px);
 }
 
@@ -321,7 +327,9 @@ button {
 
 .start-button:focus-visible,
 .stop-button:focus-visible,
-.toolbar-actions button:focus-visible {
+.toolbar-actions button:focus-visible,
+.interaction-panel button:focus-visible,
+.interaction-panel input:focus-visible {
   outline: 3px solid #70d9ed;
   outline-offset: 3px;
 }
@@ -329,6 +337,106 @@ button {
 .is-paused .ocean-art {
   filter: saturate(.78);
   animation-play-state: paused;
+}
+
+/* Popup interaction panels */
+
+.interaction-panel {
+  position: absolute;
+  z-index: 5;
+  top: 360px;
+  right: 16px;
+  width: min(310px, calc(100% - 32px));
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 16px;
+  border: 1px solid #d6e8ed;
+  border-radius: 16px;
+  background: rgba(251, 254, 254, .98);
+  box-shadow: 0 14px 38px rgba(8, 38, 59, .2);
+  color: #173650;
+  animation: panel-arrive .2s ease-out both;
+}
+
+.interaction-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e1ecef;
+  font-size: 14px;
+}
+
+.interaction-panel-close {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: #e9f4f5;
+  color: #24465d;
+  font-size: 21px;
+  cursor: pointer;
+}
+
+.interaction-panel-content {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+}
+
+.interaction-search {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #cbdfe5;
+  border-radius: 9px;
+  background: #fff;
+  color: #173650;
+  font-size: 13px;
+}
+
+.interaction-message {
+  margin: 0;
+  color: #587489;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.interaction-history {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.interaction-history li {
+  padding: 9px 10px;
+  border-radius: 8px;
+  background: #eef7f7;
+  color: #355b70;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.interaction-menu-button {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 12px;
+  border: 1px solid #d5e7eb;
+  border-radius: 9px;
+  background: #f4fafa;
+  color: #24465d;
+  text-align: left;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.interaction-menu-button:hover {
+  border-color: #9bd9d7;
+  background: #e7f7f5;
 }
 
 @keyframes popup-arrive {
@@ -350,6 +458,18 @@ button {
 
   50% {
     transform: translateY(-3px) scale(1.006);
+  }
+}
+
+@keyframes panel-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -393,6 +513,12 @@ button {
 
   .welcome-panel {
     padding: 28px 18px;
+  }
+
+  .interaction-panel {
+    top: 330px;
+    right: 10px;
+    width: calc(100% - 20px);
   }
 }
 
