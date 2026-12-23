@@ -1,3 +1,4 @@
+
 """Native desktop window for the WelvoxDive popup."""
 
 from pathlib import Path
@@ -9,6 +10,12 @@ from welvoxdive.popup_ui import get_popup_ui_file
 class WindowBackend(Protocol):
     """Interface for a native window backend."""
 
+    def get_screen_bounds(
+        self,
+    ) -> tuple[int, int, int, int] | None:
+        """Return the first screen's x, y, width and height."""
+        ...
+
     def create_window(
         self,
         title: str,
@@ -17,6 +24,8 @@ class WindowBackend(Protocol):
         height: int,
         resizable: bool,
         on_top: bool,
+        x: int | None = None,
+        y: int | None = None,
     ):
         ...
 
@@ -51,6 +60,28 @@ class PyWebViewBackend:
         self._webview = webview
         self._window = None
 
+    def get_screen_bounds(
+        self,
+    ) -> tuple[int, int, int, int] | None:
+        """Read the first detected display's bounds."""
+        try:
+            screens = self._webview.screens
+            if not screens:
+                return None
+
+            screen = screens[0]
+            x = int(screen.x)
+            y = int(screen.y)
+            width = int(screen.width)
+            height = int(screen.height)
+
+            if width <= 0 or height <= 0:
+                return None
+
+            return x, y, width, height
+        except (AttributeError, IndexError, TypeError, ValueError):
+            return None
+
     def create_window(
         self,
         title: str,
@@ -59,12 +90,16 @@ class PyWebViewBackend:
         height: int,
         resizable: bool,
         on_top: bool,
+        x: int | None = None,
+        y: int | None = None,
     ):
         self._window = self._webview.create_window(
             title=title,
             url=url,
             width=width,
             height=height,
+            x=x,
+            y=y,
             resizable=resizable,
             on_top=on_top,
         )
@@ -94,7 +129,7 @@ class PyWebViewBackend:
 
 
 class PopupWindow:
-    """Manage the lifecycle and visibility of the native popup."""
+    """Manage the lifecycle, positioning and visibility of the popup."""
 
     def __init__(
         self,
@@ -156,6 +191,29 @@ class PopupWindow:
         """Return whether the popup has been permanently closed."""
         return self._closed
 
+    def _get_window_geometry(
+        self,
+    ) -> tuple[int, int, int | None, int | None]:
+        """Calculate a top-centred position within the first display."""
+        screen_bounds = self.backend.get_screen_bounds()
+
+        if screen_bounds is None:
+            return self.width, self.height, None, None
+
+        screen_x, screen_y, screen_width, screen_height = screen_bounds
+
+        if screen_width <= 0 or screen_height <= 0:
+            return self.width, self.height, None, None
+
+        window_width = min(self.width, max(200, screen_width))
+        window_height = min(self.height, max(100, screen_height))
+
+        x = screen_x + (screen_width - window_width) // 2
+        top_margin = min(40, max(0, screen_height - window_height))
+        y = screen_y + top_margin
+
+        return window_width, window_height, x, y
+
     def open(
         self,
         on_ready: Callable[[], None] | None = None,
@@ -171,18 +229,19 @@ class PopupWindow:
             return
 
         ui_file: Path = get_popup_ui_file()
+        width, height, x, y = self._get_window_geometry()
 
         self._window = self.backend.create_window(
             title=self.title,
             url=ui_file.resolve().as_uri(),
-            width=self.width,
-            height=self.height,
+            width=width,
+            height=height,
             resizable=self.resizable,
             on_top=self.on_top,
+            x=x,
+            y=y,
         )
 
-        # The native window is visible when first created.
-        # Set state before starting the potentially blocking GUI loop.
         self._opened = True
         self._visible = True
 
@@ -198,7 +257,7 @@ class PopupWindow:
             raise
 
     def show(self) -> None:
-        """Show the popup, without repeating an unnecessary show call."""
+        """Show the popup without repeating an unnecessary show call."""
         if self._closed:
             raise RuntimeError("Cannot show a closed popup window.")
 
@@ -213,7 +272,7 @@ class PopupWindow:
         self._visible = True
 
     def hide(self) -> None:
-        """Hide the popup, without repeating an unnecessary hide call."""
+        """Hide the popup without repeating an unnecessary hide call."""
         if not self.is_visible:
             return
 
