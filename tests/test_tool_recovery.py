@@ -60,3 +60,9 @@ def test_agent_recovers_from_tool_failure_using_alternative_tool():
 
     assert "Primary source unavailable" in result.steps[0].output
     assert result.steps[1].output == "Recovered data"
+
+    # Verify the provider received the failure before choosing fallback.
+    fallback_history = provider.calls[1].history
+    assert len(fallback_history) == 1
+    assert fallback_history[0].outcome is StepOutcome.FAILED
+    assert "Primary source unavailable" in fallback_history[0].output
