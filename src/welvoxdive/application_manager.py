@@ -147,7 +147,7 @@ class ApplicationManager:
         if self._permissions.stopped:
             raise PermissionError("Application execution is stopped.")
 
-        request = self._authorized.pop(authorization_token, None)
+        request = self._authorized.get(authorization_token)
 
         if request is None:
             raise PermissionError("Invalid or already used authorization.")
@@ -157,6 +157,8 @@ class ApplicationManager:
 
         if request.operation is not operation:
             raise PermissionError("Authorization belongs to another operation.")
+
+        del self._authorized[authorization_token]
 
         return request
 
