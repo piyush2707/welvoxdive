@@ -1,3 +1,4 @@
+
 """Permission-controlled clipboard operations.
 
 This module provides approval and adapter interfaces.
@@ -218,7 +219,7 @@ class ClipboardAdapter(ABC):
     def read(self, result: ClipboardResult) -> str:
         """Read clipboard text using a matching approved request."""
 
-        request = self._consume(result, ClipboardOperation.READ)
+        self._consume(result, ClipboardOperation.READ)
 
         value = self._read_clipboard()
 
@@ -270,4 +271,4 @@ class ClipboardAdapter(ABC):
 
     @abstractmethod
     def _write_clipboard(self, text: str) -> None:
-        """Write text using a future platform-specific clipboard driver."""result.request
+        """Write text using a future platform-specific clipboard driver."""
