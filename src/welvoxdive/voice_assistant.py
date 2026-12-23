@@ -64,6 +64,7 @@ class VoiceAssistantController:
         self._state = VoiceState.IDLE
         self._pending: dict[str, VoiceRequest] = {}
         self._authorized: dict[str, VoiceRequest] = {}
+        self._session_request: Optional[VoiceRequest] = None
 
     @property
     def state(self) -> VoiceState:
@@ -75,16 +76,9 @@ class VoiceAssistantController:
 
     @property
     def wake_phrase(self) -> Optional[str]:
-        """Return the configured phrase for the current session."""
-        if self._active_request is None:
+        if self._session_request is None:
             return None
-        return self._active_request.wake_phrase
-
-    @property
-    def _active_request(self) -> Optional[VoiceRequest]:
-        for request in self._authorized.values():
-            return request
-        return None
+        return self._session_request.wake_phrase
 
     def request_start_listening(
         self,
@@ -135,10 +129,7 @@ class VoiceAssistantController:
         verdict = self._policy.check(action)
 
         if verdict.decision is Decision.DENY:
-            return self._result(
-                Decision.DENY,
-                verdict.reason,
-            )
+            return self._result(Decision.DENY, verdict.reason)
 
         if verdict.decision is Decision.ALLOW:
             return self._result(
@@ -197,6 +188,7 @@ class VoiceAssistantController:
 
         authorization = secrets.token_urlsafe(32)
         self._authorized[authorization] = request
+        self._session_request = request
         self._state = VoiceState.LISTENING
 
         return VoiceResult(
@@ -288,6 +280,7 @@ class VoiceAssistantController:
         self._state = VoiceState.IDLE
         self._pending.clear()
         self._authorized.clear()
+        self._session_request = None
 
         return transcript
 
@@ -296,6 +289,7 @@ class VoiceAssistantController:
 
         self._pending.clear()
         self._authorized.clear()
+        self._session_request = None
         self._state = VoiceState.STOPPED
 
     def reset(self) -> None:
@@ -309,6 +303,7 @@ class VoiceAssistantController:
 
         self._pending.clear()
         self._authorized.clear()
+        self._session_request = None
         self._state = VoiceState.IDLE
 
     def emergency_stop(self) -> None:
@@ -316,6 +311,7 @@ class VoiceAssistantController:
 
         self._pending.clear()
         self._authorized.clear()
+        self._session_request = None
         self._state = VoiceState.STOPPED
         self._policy.emergency_stop()
 
