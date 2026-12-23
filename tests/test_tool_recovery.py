@@ -1,0 +1,65 @@
+from welvoxdive.actions import ActionKind
+from welvoxdive.engine import Agent, RunState
+from welvoxdive.permissions import PermissionLevel, PermissionPolicy
+from welvoxdive.providers import FinalAnswer, MockProvider, StepOutcome, ToolCall
+from welvoxdive.tools import Tool, ToolError, ToolRegistry
+
+
+def test_agent_recovers_from_tool_failure_using_alternative_tool():
+    attempts = []
+
+    def failing_tool(params):
+        attempts.append("primary")
+        raise ToolError("Primary source unavailable")
+
+    def fallback_tool(params):
+        attempts.append("fallback")
+        return "Recovered data"
+
+    primary = Tool(
+        "primary_reader",
+        "Reads from the primary source.",
+        ActionKind.READ_FILE,
+        failing_tool,
+    )
+
+    fallback = Tool(
+        "fallback_reader",
+        "Reads from an alternative source.",
+        ActionKind.READ_FILE,
+        fallback_tool,
+    )
+
+    registry = ToolRegistry()
+    registry.register(primary)
+    registry.register(fallback)
+
+    provider = MockProvider([
+        ToolCall("primary_reader", {"path": "data.txt"}),
+        ToolCall("fallback_reader", {"path": "backup.txt"}),
+        FinalAnswer("Recovered successfully."),
+    ])
+
+    agent = Agent(
+        provider,
+        registry,
+        PermissionPolicy(PermissionLevel.TRUSTED),
+    )
+
+    result = agent.run("Read the data safely.")
+
+    assert result.state is RunState.COMPLETED
+    assert result.message == "Recovered successfully."
+
+    assert attempts == ["primary", "fallback"]
+
+    assert [step.outcome for step in result.steps] == [
+        StepOutcome.FAILED,
+        StepOutcome.DONE,
+    ]
+
+    assert "Primary source unavailable" in result.steps[0].output
+    assert result.steps[1].output == "Recovered data"
+
+    assert provider.calls[1].history[0].outcome is StepOutcome.FAILED
+    assert provider.calls[2].history[1].outcome is StepOutcome.DONE
