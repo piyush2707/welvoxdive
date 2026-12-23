@@ -40,8 +40,6 @@ class ActionKind(str, Enum):
 SENSITIVE_KINDS = frozenset(
     {
         ActionKind.CLOSE_APP,
-        ActionKind.CLICK,
-        ActionKind.TYPE_TEXT,
         ActionKind.PRESS_KEY,
         ActionKind.WRITE_FILE,
         ActionKind.COPY_FILE,
@@ -71,7 +69,7 @@ class Action:
     def __post_init__(self) -> None:
         if not isinstance(self.kind, ActionKind):
             raise TypeError("kind must be an ActionKind")
-        if not isinstance(self.description, str) or not self.description.strip():
+        if not self.description.strip():
             raise ValueError("An action needs a description the user can read.")
 
     @property
