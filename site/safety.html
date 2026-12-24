@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F1E8">
+  <meta name="description"
+        content="Explore the privacy and safety principles behind WelvoxDive.">
+
+  <title>Safety — WelvoxDive</title>
+
+  <style>
+    :root {
+      --bg: #F5F1E8;
+      --ink: #242424;
+      --muted: #6D6C64;
+      --green: #9BBE9A;
+      --soft: #E4EBDD;
+      --white: #FCFAF5;
+      --line: rgba(36,36,36,.13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .navigation {
+      position: fixed;
+      z-index: 10;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92%, 850px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      background: rgba(252,250,245,.87);
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 40px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 10px 40px rgba(0,0,0,.06);
+    }
+
+    .logo {
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -.8px;
+      white-space: nowrap;
+    }
+
+    .logo span {
+      color: #648963;
+    }
+
+    .links {
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+    }
+
+    .links a {
+      opacity: .65;
+    }
+
+    .links a:hover,
+    .links a[aria-current="page"] {
+      opacity: 1;
+    }
+
+    .nav-button {
+      background: var(--ink);
+      color: white;
+      padding: 10px 15px;
+      border-radius: 30px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .hero {
+      min-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 140px 24px 85px;
+      text-align: center;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      border: 1px solid var(--line);
+      border-radius: 30px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: .8px;
+    }
+
+    .tag::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      margin-top: 28px;
+      font-family: Georgia, serif;
+      font-size: clamp(55px, 9vw, 115px);
+      font-weight: 400;
+      line-height: .95;
+      letter-spacing: -.075em;
+    }
+
+    h1 em {
+      color: #688667;
+      font-weight: 400;
+    }
+
+    .hero p {
+      max-width: 520px;
+      margin-top: 28px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.75;
+    }
+
+    .hero-mark {
+      width: 130px;
+      height: 130px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 30px;
+      border-radius: 50%;
+      background: radial-gradient(
+        circle, #E2EBDD, transparent 70%
+      );
+    }
+
+    .hero-mark svg {
+      width: 65px;
+      height: 65px;
+      stroke: #698568;
+      fill: none;
+      stroke-width: 1.2;
+    }
+
+    .container {
+      width: min(1100px, 91%);
+      margin: 0 auto;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 25px;
+      padding-bottom: 25px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-title h2 {
+      font-family: Georgia, serif;
+      font-size: clamp(36px, 6vw, 68px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -.065em;
+    }
+
+    .section-title p {
+      max-width: 270px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .architecture {
+      margin-bottom: 120px;
+    }
+
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      padding: 5px;
+      width: fit-content;
+      margin: 28px 0;
+      border: 1px solid var(--line);
+      border-radius: 40px;
+    }
+
+    .mode-switch button {
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 30px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .mode-switch button[aria-pressed="true"] {
+      background: var(--ink);
+      color: white;
+    }
+
+    .diagram {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 25px;
+      min-height: 340px;
+      padding: clamp(25px, 5vw, 65px);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background: var(--white);
+    }
+
+    .node {
+      padding: 32px 20px;
+      text-align: center;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--bg);
+    }
+
+    .node-icon {
+      display: grid;
+      place-items: center;
+      width: 65px;
+      height: 65px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      background: var(--soft);
+    }
+
+    .node-icon svg {
+      width: 32px;
+      height: 32px;
+      fill: none;
+      stroke: #648963;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .node h3 {
+      font-size: 18px;
+      letter-spacing: -.5px;
+    }
+
+    .node p {
+      margin-top: 9px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .connector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-width: 100px;
+      color: #648963;
+      font-size: 12px;
+    }
+
+    .connector-line {
+      width: 100%;
+      height: 1px;
+      background: #9BBE9A;
+      position: relative;
+    }
+
+    .connector-line::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      top: -4px;
+      width: 8px;
+      height: 8px;
+      border-top: 1px solid #648963;
+      border-right: 1px solid #648963;
+      transform: rotate(45deg);
+    }
+
+    .mode-description {
+      margin-top: 18px;
+      padding: 22px;
+      background: var(--soft);
+      border-radius: 16px;
+      color: #475547;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .principles {
+      margin-bottom: 120px;
+    }
+
+    .principle-list {
+      margin-top: 20px;
+    }
+
+    details {
+      border-bottom: 1px solid var(--line);
+    }
+
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 27px 0;
+      cursor: pointer;
+      list-style: none;
+      font-size: clamp(19px, 3vw, 27px);
+      letter-spacing: -.7px;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      display: grid;
+      place-items: center;
+      width: 35px;
+      height: 35px;
+      flex-shrink: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      font-size: 23px;
+      font-weight: 300;
+    }
+
+    details[open] summary::after {
+      content: "−";
+      background: var(--soft);
+    }
+
+    details p {
+      max-width: 680px;
+      padding: 0 45px 28px 0;
+      color: var(--muted);
+      line-height: 1.8;
+      font-size: 15px;
+    }
+
+    .notice {
+      margin-bottom: 100px;
+      padding: clamp(28px, 6vw, 65px);
+      border-radius: 26px;
+      background: #E7E5DC;
+    }
+
+    .notice-label {
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .notice h2 {
+      margin-top: 16px;
+      font-family: Georgia, serif;
+      font-size: clamp(35px, 5vw, 55px);
+      font-weight: 400;
+      letter-spacing: -.06em;
+    }
+
+    .notice p {
+      max-width: 650px;
+      margin-top: 18px;
+      color: #55544E;
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .closing {
+      padding: 100px 25px;
+      text-align: center;
+      background: var(--soft);
+    }
+
+    .closing h2 {
+      font-family: Georgia, serif;
+      font-size: clamp(48px, 8vw, 95px);
+      font-weight: 400;
+      letter-spacing: -.075em;
+    }
+
+    .closing p {
+      margin-top: 18px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .closing a {
+      display: inline-block;
+      margin-top: 26px;
+      padding: 15px 24px;
+      background: var(--ink);
+      color: white;
+      border-radius: 35px;
+      font-size: 14px;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 30px 5%;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    :focus-visible {
+      outline: 2px solid #648963;
+      outline-offset: 4px;
+    }
+
+    @media (max-width: 700px) {
+      .navigation {
+        width: 94%;
+        gap: 12px;
+      }
+
+      .links {
+        gap: 12px;
+        font-size: 11px;
+      }
+
+      .links a:nth-child(2),
+      .links a:nth-child(4) {
+        display: none;
+      }
+
+      .nav-button {
+        padding: 9px 12px;
+      }
+
+      .hero {
+        min-height: 75vh;
+      }
+
+      .section-title {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .diagram {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+
+      .connector {
+        min-width: auto;
+      }
+
+      .connector-line {
+        width: 1px;
+        height: 40px;
+      }
+
+      .connector-line::after {
+        top: auto;
+        bottom: 0;
+        right: -3px;
+        transform: rotate(135deg);
+      }
+
+      .mode-switch {
+        width: 100%;
+      }
+
+      .mode-switch button {
+        flex: 1;
+        padding: 12px 8px;
+        font-size: 13px;
+      }
+
+      footer {
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="navigation">
+    <a class="logo" href="./">
+      Welvox<span>Dive</span>
+    </a>
+
+    <nav class="links" aria-label="Main navigation">
+      <a href="./">Home</a>
+      <a href="features.html">Features</a>
+      <a href="safety.html" aria-current="page">
+        Safety
+      </a>
+      <a href="docs.html">Docs</a>
+    </nav>
+
+    <a class="nav-button" href="download.html">
+      Get started
+    </a>
+  </header>
+
+  <main>
+
+    <section class="hero">
+
+      <div class="hero-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <path d="M32 5 53 13V29C53 43 45 52 32 59 19 52 11 43 11 29V13Z"/>
+          <path d="M22 32 29 39 43 24"/>
+        </svg>
+      </div>
+
+      <span class="tag">
+        BUILT AROUND USER CONTROL
+      </span>
+
+      <h1>
+        Your thoughts.<br>
+        <em>Your space.</em>
+      </h1>
+
+      <p>
+        AI should make your digital experience more
+        useful without making control feel invisible.
+        WelvoxDive's safety direction starts with
+        transparency, informed choices, and clear
+        boundaries.
+      </p>
+
+    </section>
+
+    <section class="container architecture">
+
+      <div class="section-title">
+        <h2>Where does<br>processing happen?</h2>
+        <p>
+          Explore the difference between local
+          processing and external AI services.
+        </p>
+      </div>
+
+      <div class="mode-switch">
+        <button type="button"
+                data-mode="local"
+                aria-pressed="true">
+          Local processing
+        </button>
+
+        <button type="button"
+                data-mode="external"
+                aria-pressed="false">
+          External processing
+        </button>
+      </div>
+
+      <div class="diagram" aria-live="polite">
+
+        <div class="node">
+          <div class="node-icon">
+            <svg viewBox="0 0 32 32">
+              <rect x="4" y="5" width="24"
+                    height="17" rx="2"/>
+              <path d="M12 27H20M16 22V27"/>
+            </svg>
+          </div>
+
+          <h3>Your device</h3>
+          <p>
+            Where your interaction begins.
+          </p>
+        </div>
+
+        <div class="connector">
+          <span id="connectionLabel">On-device</span>
+          <div class="connector-line"></div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">
+            <svg id="destinationIcon"
+                 viewBox="0 0 32 32">
+              <rect x="5" y="5" width="22"
+                    height="22" rx="4"/>
+              <rect x="11" y="11" width="10"
+                    height="10" rx="2"/>
+              <path d="M12 1V5M20 1V5
+                       M12 27V31M20 27V31
+                       M1 12H5M1 20H5
+                       M27 12H31M27 20H31"/>
+            </svg>
+          </div>
+
+          <h3 id="destinationTitle">
+            Local AI model
+          </h3>
+
+          <p id="destinationText">
+            Supported inference on your machine.
+          </p>
+        </div>
+
+      </div>
+
+      <p class="mode-description" id="modeDescription">
+        Local processing can keep model inference on
+        your device when correctly configured. It does
+        not automatically guarantee that every app
+        operation stays offline.
+      </p>
+
+    </section>
+
+    <section class="container principles">
+
+      <div class="section-title">
+        <h2>Safety should<br>be understandable.</h2>
+        <p>
+          The principles guiding how WelvoxDive should
+          approach user control.
+        </p>
+      </div>
+
+      <div class="principle-list">
+
+        <details>
+          <summary>
+            01. Transparency before assumptions
+          </summary>
+          <p>
+            Users should be able to understand which
+            model or service is handling a request.
+            Documentation should distinguish actual
+            behavior from intended functionality.
+          </p>
+        </details>
+
+        <details>
+          <summary>
+            02. Meaningful user choice
+          </summary>
+          <p>
+            Where supported, users should be able to
+            choose their processing environment and
+            understand the implications of that choice.
+          </p>
+        </details>
+
+        <details>
+          <summary>
+            03. Local-first where practical
+          </summary>
+          <p>
+            Local AI can reduce dependence on remote
+            inference. Its practical availability
+            depends on the installed runtime, model,
+            hardware, and configuration.
+          </p>
+        </details>
+
+        <details>
+          <summary>
+            04. No invisible guarantees
+          </summary>
+          <p>
+            Local processing is not equivalent to
+            complete privacy or security. Network
+            requests, application permissions,
+            diagnostics, and storage behavior must
+            be evaluated separately.
+          </p>
+        </details>
+
+        <details>
+          <summary>
+            05. Responsible information handling
+          </summary>
+          <p>
+            Avoid entering passwords, private keys,
+            financial credentials, or confidential
+            information unless you have verified
+            exactly how the installed application
+            and connected services handle that data.
+          </p>
+        </details>
+
+      </div>
+
+    </section>
+
+    <section class="container notice">
+
+      <span class="notice-label">
+        An important distinction
+      </span>
+
+      <h2>
+        Local does not mean invisible.
+      </h2>
+
+      <p>
+        A model running on your computer may process
+        prompts locally, but that alone does not prove
+        that the entire application is offline,
+        encrypted, anonymous, or free from data
+        collection.
+      </p>
+
+      <p>
+        WelvoxDive's actual privacy characteristics
+        must be verified against the installed
+        version, its source code, configuration,
+        permissions, and any connected services.
+        This page describes design principles,
+        not a security certification.
+      </p>
+
+    </section>
+
+    <section class="closing">
+      <h2>Trust is designed.</h2>
+
+      <p>
+        And earned through transparency.
+      </p>
+
+      <a href="docs.html">
+        Explore the documentation ↗
+      </a>
+    </section>
+
+  </main>
+
+  <footer>
+    <span>
+      © <span id="year">2026</span> WelvoxDive
+    </span>
+
+    <span>
+      Created by Piyush Joshi.
+    </span>
+  </footer>
+
+  <script>
+    (() => {
+      const modes = {
+        local: {
+          connection: "On-device",
+          title: "Local AI model",
+          text: "Supported inference on your machine.",
+          description:
+            "Local processing can keep model inference on your device when correctly configured. It does not automatically guarantee that every app operation stays offline.",
+          icon: `
+            <rect x="5" y="5" width="22"
+                  height="22" rx="4"/>
+            <rect x="11" y="11" width="10"
+                  height="10" rx="2"/>
+            <path d="M12 1V5M20 1V5
+                     M12 27V31M20 27V31
+                     M1 12H5M1 20H5
+                     M27 12H31M27 20H31"/>
+          `
+        },
+
+        external: {
+          connection: "Network",
+          title: "External AI service",
+          text: "Processing through a connected provider.",
+          description:
+            "External processing can transmit submitted information to a remote service. Its handling depends on the selected provider, its policies, and the application's configuration.",
+          icon: `
+            <circle cx="16" cy="16" r="13"/>
+            <ellipse cx="16" cy="16"
+                     rx="6" ry="13"/>
+            <path d="M3 16H29
+                     M5 10H27
+                     M5 22H27"/>
+          `
+        }
+      };
+
+      const buttons = document.querySelectorAll(
+        "[data-mode]"
+      );
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const mode = modes[button.dataset.mode];
+
+          if (!mode) return;
+
+          buttons.forEach((item) => {
+            item.setAttribute(
+              "aria-pressed",
+              String(item === button)
+            );
+          });
+
+          document.getElementById(
+            "connectionLabel"
+          ).textContent = mode.connection;
+
+          document.getElementById(
+            "destinationTitle"
+          ).textContent = mode.title;
+
+          document.getElementById(
+            "destinationText"
+          ).textContent = mode.text;
+
+          document.getElementById(
+            "modeDescription"
+          ).textContent = mode.description;
+
+          document.getElementById(
+            "destinationIcon"
+          ).innerHTML = mode.icon;
+        });
+      });
+
+      document.getElementById("year").textContent =
+        new Date().getFullYear();
+    })();
+  </script>
+
+</body>
+</html>
