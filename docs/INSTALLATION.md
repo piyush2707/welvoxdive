@@ -1,52 +1,96 @@
-# Installation
+# WelvoxDive — Installation Guide
 
-WelvoxDive can't be installed as an app yet. There's an agent core you can run and test, but it isn't connected to a real computer, and there's no desktop app. Anything described under "Planned" is a design, not something that works today.
+Install WelvoxDive on your desktop and explore
+the early development release of the AI agent.
 
-## What you can do today
+> **Current version:** V0.1.0
+>
+> WelvoxDive is under active development.
+> Installers are published, but production
+> readiness and physical-device compatibility
+> have not been established.
 
-- Read the [architecture](ARCHITECTURE.md) and the [permission model](PERMISSIONS.md)
-- Try the popup demo on the project site: https://piyush2707.github.io/welvoxdive/ (it's a simulation and doesn't control your computer)
-- Check [FEATURE_STATUS.md](FEATURE_STATUS.md) to see what exists
-- Run the tests and the agent demo on your own machine (below)
-- Star or watch the repository to follow progress
+---
 
-## Run the tests and the demo
+## 1. Official downloads
 
-You need Python 3.10 or newer and git.
+Always download WelvoxDive from the
+official GitHub repository.
 
-```
-git clone https://github.com/piyush2707/welvoxdive.git
-cd welvoxdive
-python -m venv .venv
-source .venv/bin/activate
-pip install -e ".[dev]"
-pytest -q
-python examples/run_mock_demo.py
-```
+| Platform | Download |
+|---|---|
+| Windows x64 | [Download EXE](https://github.com/piyush2707/welvoxdive/releases/download/v0.0.1/WelvoxDive-0.0.1-Windows-x64.exe) |
+| macOS | [Download DMG](https://github.com/piyush2707/welvoxdive/releases/download/v0.0.1/WelvoxDive-0.0.1-macOS.dmg) |
 
-On Windows, activate the environment with `.venv\Scripts\activate` instead of the `source` line.
+### Official resources
 
-The demo uses a scripted fake model and in-memory tools. It shows the agent loop, the approval step and the protection against outside content. It doesn't touch your files or your screen.
+- [Website](https://piyush2707.github.io/welvoxdive/)
+- [GitHub repository](https://github.com/piyush2707/welvoxdive)
+- [All releases](https://github.com/piyush2707/welvoxdive/releases)
 
-The tests also run automatically on GitHub for every change, on Python 3.10 and 3.12.
+---
 
-## Planned: what setup will look like
+## 2. System requirements
 
-This is the intended flow and it may change.
+### Windows
 
-1. Download and install the app.
-2. Pick an AI provider, cloud or local, and add your own API key. Keys will be stored in the operating system's secure keychain.
-3. Start at permission level 0 (chat only) and raise it when you're ready.
-4. Allow screen access when you want the agent to see your screen. A visible indicator will show whenever it's on.
+| Requirement | Details |
+|---|---|
+| Operating system | Compatible Windows x64 system |
+| Architecture | x64-compatible |
+| Internet | Recommended |
+| Administrator access | Not required by the installer |
+| Storage | Additional free space for installation |
 
-## Planned: requirements
+### macOS
 
-Not final.
+| Requirement | Details |
+|---|---|
+| Operating system | Compatible macOS system |
+| Internet | Recommended |
+| Storage | Additional free space for installation |
+| Security permissions | Depending on enabled capabilities |
 
-- A desktop operating system. Which one comes first will be announced when Phase 3 starts.
-- An API key for a supported cloud provider, or a local model runner
-- Your permission for screen capture and computer control, granted by you
+### Linux
 
-## Questions or problems
+A downloadable Linux desktop release
+has not been documented.
 
-Open an issue in this repository. Please don't post API keys or screenshots that show private information.
+### Mobile platforms
+
+WelvoxDive is primarily a desktop-agent
+project.
+
+The public website can be viewed on
+mobile devices, but no native Android
+or iOS desktop-agent release is
+documented.
+
+---
+
+# 3. Install on Windows
+
+## Step 1 — Download
+
+Download the official installer:
+
+[WelvoxDive-0.0.1-Windows-x64.exe](https://github.com/piyush2707/welvoxdive/releases/download/v0.0.1/WelvoxDive-0.0.1-Windows-x64.exe)
+
+## Step 2 — Open the installer
+
+Locate the downloaded `.exe` file
+and open it.
+
+The installer uses Inno Setup.
+
+## Step 3 — Complete installation
+
+Follow the installation wizard.
+
+The current installer is configured
+for per-user installation.
+
+Default installation directory:
+
+```text
+%LOCALAPPDATA%\Programs\WelvoxDive
