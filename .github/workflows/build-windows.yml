@@ -1,0 +1,69 @@
+name: Build Windows Desktop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[desktop]" "pyinstaller>=6,<7"
+
+      - name: Build WelvoxDive executable
+        run: |
+          python -m PyInstaller --noconfirm --clean packaging/windows.spec
+
+      - name: Compile Windows installer
+        shell: pwsh
+        run: |
+          $compiler = Get-Command iscc.exe -ErrorAction SilentlyContinue
+
+          if (-not $compiler) {
+            $defaultPath = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+
+            if (Test-Path $defaultPath) {
+              $compiler = Get-Item $defaultPath
+            } else {
+              throw "Inno Setup compiler not found."
+            }
+          }
+
+          & $compiler.Source packaging/windows.iss
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Verify installer exists
+        shell: pwsh
+        run: |
+          $installer = "release/WelvoxDive-0.0.1-Windows-x64.exe"
+
+          if (-not (Test-Path $installer)) {
+            throw "Installer was not generated."
+          }
+
+          Get-Item $installer
+
+      - name: Upload downloadable installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: WelvoxDive-Windows-x64
+          path: release/WelvoxDive-0.0.1-Windows-x64.exe
+          if-no-files-found: error
+          retention-days: 30
