@@ -4,6 +4,15 @@
 
 ### Your AI. Your desktop. Your control.
 
+
+<p align="center">
+  <img
+    src="assets/images/website.jpg"
+    alt="Welvoxdive Website Preview"
+    width="100%"
+  />
+</p>
+
 An open-source desktop companion that brings AI closer to your everyday computing.
 
 ![Version](https://img.shields.io/badge/version-0.0.1-78866B?style=for-the-badge)
