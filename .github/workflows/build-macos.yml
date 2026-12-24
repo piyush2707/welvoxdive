@@ -1,0 +1,50 @@
+name: Build macOS Desktop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[desktop]" "pyinstaller>=6,<7"
+
+      - name: Build WelvoxDive macOS application
+        run: |
+          python -m PyInstaller --noconfirm --clean packaging/macos.spec
+
+      - name: Verify application bundle
+        run: |
+          test -d "dist/WelvoxDive.app"
+          test -f "dist/WelvoxDive.app/Contents/Info.plist"
+
+      - name: Create macOS DMG installer
+        run: |
+          bash packaging/create-dmg.sh
+
+      - name: Verify downloadable installer
+        run: |
+          test -f "release/WelvoxDive-0.0.1-macOS.dmg"
+
+      - name: Upload macOS installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: WelvoxDive-macOS
+          path: release/WelvoxDive-0.0.1-macOS.dmg
+          if-no-files-found: error
+          retention-days: 30
