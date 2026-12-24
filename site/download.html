@@ -3,39 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport"
-        content="width=device-width, initial-scale=1">
+        content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#F5F1E8">
-  <meta name="description"
-        content="Get WelvoxDive and explore available desktop releases.">
 
   <title>Download — WelvoxDive</title>
 
   <style>
     :root {
       --bg: #F5F1E8;
-      --ink: #242424;
-      --muted: #6D6C64;
+      --text: #242424;
       --green: #9BBE9A;
-      --soft: #E4EBDD;
-      --white: #FCFAF5;
-      --line: rgba(36,36,36,.13);
+      --line: #DDD8CD;
+      --white: #FFFCF5;
     }
 
     * {
       box-sizing: border-box;
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
-
     body {
       margin: 0;
       background: var(--bg);
-      color: var(--ink);
+      color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont,
                    "Segoe UI", sans-serif;
-      -webkit-font-smoothing: antialiased;
     }
 
     a {
@@ -43,450 +34,180 @@
       text-decoration: none;
     }
 
-    button {
-      font: inherit;
-    }
-
     .nav {
-      position: fixed;
-      z-index: 10;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(92%, 850px);
+      width: min(1100px, calc(100% - 32px));
+      margin: 20px auto;
+      padding: 15px 20px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 12px 18px;
-      background: rgba(252,250,245,.88);
-      border: 1px solid rgba(255,255,255,.8);
-      border-radius: 40px;
-      backdrop-filter: blur(20px);
-      box-shadow: 0 10px 40px rgba(0,0,0,.06);
     }
 
     .logo {
-      font-size: 17px;
-      font-weight: 750;
-      letter-spacing: -.8px;
-      white-space: nowrap;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -1px;
     }
 
-    .logo span {
-      color: #648963;
+    .back {
+      font-size: 14px;
+      font-weight: 600;
     }
 
-    .links {
-      display: flex;
-      gap: 24px;
-      font-size: 13px;
-    }
-
-    .links a {
-      opacity: .65;
-    }
-
-    .links a:hover {
-      opacity: 1;
-    }
-
-    .nav-button {
-      padding: 10px 15px;
-      border-radius: 30px;
-      background: var(--ink);
-      color: white;
-      font-size: 12px;
-      white-space: nowrap;
+    main {
+      width: min(1050px, calc(100% - 40px));
+      margin: 90px auto 70px;
     }
 
     .hero {
-      min-height: 78vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 140px 24px 80px;
       text-align: center;
+      max-width: 740px;
+      margin: auto;
     }
 
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--muted);
-      font-size: 11px;
-      letter-spacing: 1.8px;
-      text-transform: uppercase;
-    }
-
-    .eyebrow::before {
-      content: "";
-      width: 7px;
-      height: 7px;
-      background: var(--green);
-      border-radius: 50%;
-    }
-
-    h1, h2, h3, p {
-      margin: 0;
+    .badge {
+      display: inline-block;
+      background: #E3ECD9;
+      padding: 8px 14px;
+      border-radius: 30px;
+      font-size: 12px;
+      font-weight: 700;
     }
 
     h1 {
-      margin-top: 26px;
-      font-family: Georgia, serif;
-      font-size: clamp(55px, 9vw, 115px);
-      font-weight: 400;
-      line-height: .95;
-      letter-spacing: -.075em;
-    }
-
-    h1 em {
-      color: #688667;
-      font-weight: 400;
+      font-size: clamp(44px, 8vw, 90px);
+      line-height: .98;
+      letter-spacing: -0.07em;
+      margin: 24px 0;
     }
 
     .hero p {
-      max-width: 500px;
-      margin-top: 28px;
-      color: var(--muted);
-      font-size: 16px;
-      line-height: 1.75;
-    }
-
-    .primary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 16px 25px;
-      border-radius: 40px;
-      background: var(--ink);
-      color: white;
-      font-size: 14px;
-      transition: transform .2s, background .2s;
-    }
-
-    .primary:hover {
-      transform: translateY(-3px);
-      background: #414141;
-    }
-
-    .hero .primary {
-      margin-top: 32px;
-    }
-
-    .container {
-      width: min(1050px, 91%);
-      margin: 0 auto;
-    }
-
-    .release {
-      margin-bottom: 110px;
-      padding: clamp(25px, 5vw, 60px);
-      border: 1px solid var(--line);
-      border-radius: 28px;
-      background: var(--white);
-    }
-
-    .release-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: start;
-      gap: 20px;
-    }
-
-    .release-header h2 {
-      margin-top: 14px;
-      font-family: Georgia, serif;
-      font-size: clamp(36px, 5vw, 60px);
-      font-weight: 400;
-      letter-spacing: -.06em;
-    }
-
-    .status {
-      padding: 8px 12px;
-      border-radius: 30px;
-      background: var(--soft);
-      color: #536B53;
-      font-size: 11px;
-      white-space: nowrap;
-    }
-
-    .release > p {
-      max-width: 580px;
-      margin-top: 18px;
-      color: var(--muted);
+      font-size: 18px;
       line-height: 1.7;
-      font-size: 15px;
+      color: #62625B;
     }
 
-    .release-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 28px;
-    }
-
-    .secondary {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 14px 22px;
-      border: 1px solid var(--line);
-      border-radius: 40px;
-      font-size: 14px;
-    }
-
-    .platforms {
-      margin-bottom: 110px;
-    }
-
-    .section-heading {
-      display: flex;
-      justify-content: space-between;
-      align-items: end;
-      gap: 20px;
-      padding-bottom: 24px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .section-heading h2 {
-      font-family: Georgia, serif;
-      font-size: clamp(36px, 6vw, 65px);
-      font-weight: 400;
-      line-height: 1;
-      letter-spacing: -.065em;
-    }
-
-    .section-heading p {
-      max-width: 280px;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.65;
-    }
-
-    .platform-grid {
+    .downloads {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 15px;
-      margin-top: 25px;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      margin-top: 65px;
     }
 
     .platform {
-      display: flex;
-      flex-direction: column;
-      min-height: 290px;
-      padding: 28px;
+      padding: 34px;
       border: 1px solid var(--line);
-      border-radius: 22px;
-      background: rgba(255,255,255,.2);
+      border-radius: 24px;
+      background: var(--white);
     }
 
-    .platform svg {
-      width: 38px;
-      height: 38px;
-      margin-bottom: 30px;
-      fill: none;
-      stroke: var(--ink);
-      stroke-width: 1.5;
-      stroke-linecap: round;
-      stroke-linejoin: round;
+    .platform-icon {
+      font-size: 38px;
+      margin-bottom: 20px;
     }
 
-    .platform h3 {
-      font-size: 22px;
-      letter-spacing: -.7px;
+    .platform h2 {
+      font-size: 30px;
+      letter-spacing: -1px;
+      margin: 0;
     }
 
     .platform p {
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.65;
+      color: #62625B;
+      line-height: 1.6;
+      min-height: 52px;
     }
 
-    .platform .availability {
-      margin-top: auto;
-      padding-top: 25px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .source {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 40px;
-      align-items: center;
-      margin-bottom: 110px;
-      padding: clamp(25px, 5vw, 60px);
-      background: var(--soft);
-      border-radius: 28px;
-    }
-
-    .source h2 {
-      margin-top: 14px;
-      font-family: Georgia, serif;
-      font-size: clamp(38px, 5vw, 65px);
-      font-weight: 400;
-      line-height: 1;
-      letter-spacing: -.065em;
-    }
-
-    .source p {
-      margin-top: 20px;
-      color: #566255;
-      line-height: 1.75;
-      font-size: 15px;
-    }
-
-    .source-preview {
-      padding: 25px;
-      border-radius: 20px;
-      background: #262A25;
-      color: #E4EBDD;
-      overflow-wrap: anywhere;
-    }
-
-    .source-preview small {
-      display: block;
-      margin-bottom: 20px;
-      color: #9BBE9A;
-      font-size: 11px;
-    }
-
-    .source-preview code {
-      font-size: 13px;
-      line-height: 2;
-    }
-
-    .faq {
-      margin-bottom: 110px;
-    }
-
-    details {
-      border-bottom: 1px solid var(--line);
-    }
-
-    summary {
+    .button {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 15px;
-      padding: 25px 0;
-      cursor: pointer;
-      list-style: none;
-      font-size: 19px;
+      gap: 12px;
+      padding: 17px 20px;
+      border-radius: 12px;
+      background: var(--text);
+      color: white;
+      font-weight: 700;
+      transition: transform .2s, background .2s;
     }
 
-    summary::-webkit-details-marker {
-      display: none;
+    .button:hover {
+      background: #414141;
+      transform: translateY(-2px);
     }
 
-    summary::after {
-      content: "+";
-      font-size: 24px;
-      color: #648963;
-    }
-
-    details[open] summary::after {
-      content: "−";
-    }
-
-    details p {
-      max-width: 700px;
-      padding: 0 30px 25px 0;
-      color: var(--muted);
-      font-size: 15px;
-      line-height: 1.75;
-    }
-
-    .closing {
-      padding: 90px 24px;
-      text-align: center;
-      background: #E6EBDD;
-    }
-
-    .closing h2 {
-      font-family: Georgia, serif;
-      font-size: clamp(45px, 8vw, 90px);
-      font-weight: 400;
-      letter-spacing: -.07em;
-    }
-
-    .closing p {
-      margin-top: 16px;
-      color: var(--muted);
-      line-height: 1.7;
-    }
-
-    .closing a {
-      display: inline-block;
-      margin-top: 25px;
-    }
-
-    footer {
-      display: flex;
-      justify-content: space-between;
-      gap: 15px;
-      padding: 30px 5%;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    :focus-visible {
-      outline: 2px solid #648963;
+    .button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #5D855C;
       outline-offset: 4px;
     }
 
-    @media (max-width: 700px) {
-      .nav {
-        width: 94%;
-        gap: 12px;
+    .mac .button {
+      background: var(--green);
+      color: var(--text);
+    }
+
+    .mac .button:hover {
+      background: #87AD86;
+    }
+
+    .details {
+      display: block;
+      margin-top: 16px;
+      font-size: 12px;
+      color: #74746C;
+    }
+
+    .release {
+      text-align: center;
+      margin: 65px auto 0;
+      max-width: 580px;
+      line-height: 1.7;
+    }
+
+    .release a {
+      text-decoration: underline;
+      font-weight: 700;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 25px;
+      text-align: center;
+      color: #74746C;
+      font-size: 13px;
+    }
+
+    @media (max-width: 650px) {
+      main {
+        margin-top: 65px;
       }
 
-      .links {
-        gap: 12px;
-        font-size: 11px;
-      }
-
-      .links a:nth-child(2),
-      .links a:nth-child(3) {
-        display: none;
-      }
-
-      .nav-button {
-        padding: 9px 12px;
-      }
-
-      .hero {
-        min-height: 70vh;
-      }
-
-      .platform-grid,
-      .source {
+      .downloads {
         grid-template-columns: 1fr;
+        margin-top: 42px;
       }
 
       .platform {
-        min-height: 250px;
+        padding: 25px;
       }
 
-      .section-heading {
-        flex-direction: column;
-        align-items: flex-start;
+      h1 {
+        font-size: 49px;
       }
 
-      footer {
-        flex-direction: column;
+      .hero p {
+        font-size: 16px;
       }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
+      * {
         transition: none !important;
-        animation: none !important;
       }
     }
   </style>
@@ -494,304 +215,85 @@
 
 <body>
 
-  <header class="nav">
-    <a class="logo" href="./">
-      Welvox<span>Dive</span>
-    </a>
-
-    <nav class="links" aria-label="Main navigation">
-      <a href="./">Home</a>
-      <a href="features.html">Features</a>
-      <a href="safety.html">Safety</a>
-      <a href="docs.html">Docs</a>
-    </nav>
-
-    <a class="nav-button"
-       href="download.html"
-       aria-current="page">
-      Get started
-    </a>
-  </header>
+  <nav class="nav">
+    <a class="logo" href="index.html">WelvoxDive.</a>
+    <a class="back" href="index.html">← Back home</a>
+  </nav>
 
   <main>
-
     <section class="hero">
+      <span class="badge">V0.1.0 — FIRST DESKTOP RELEASE</span>
 
-      <span class="eyebrow">
-        The next step starts here
-      </span>
-
-      <h1>
-        Bring curiosity<br>
-        <em>closer.</em>
-      </h1>
+      <h1>Dive into<br>something new.</h1>
 
       <p>
-        Explore WelvoxDive releases, inspect the
-        source, and discover the path toward a
-        more thoughtful AI desktop experience.
+        Meet WelvoxDive on your desktop.
+        Download the first release for Windows or macOS
+        and explore a new way to interact with your computer.
       </p>
-
-      <a class="primary"
-         href="https://github.com/piyush2707/welvoxdive/releases">
-        View official releases ↗
-      </a>
-
     </section>
 
-    <section class="container release">
+    <section class="downloads" aria-label="Desktop downloads">
 
-      <div class="release-header">
+      <article class="platform windows">
+        <div class="platform-icon">⊞</div>
 
-        <div>
-          <span class="eyebrow">
-            Official distribution
-          </span>
+        <h2>Windows</h2>
 
-          <h2>WelvoxDive</h2>
-        </div>
+        <p>
+          Download the Windows x64 installer
+          for your desktop or laptop.
+        </p>
 
-        <span class="status">
-          Check GitHub for availability
+        <a class="button"
+           href="https://github.com/piyush2707/welvoxdive/releases/download/v0.0.1/WelvoxDive-0.0.1-Windows-x64.exe">
+          Download for Windows
+          <span>↓</span>
+        </a>
+
+        <span class="details">
+          Windows · x64 · EXE installer
         </span>
+      </article>
 
-      </div>
+      <article class="platform mac">
+        <div class="platform-icon">⌘</div>
 
-      <p>
-        GitHub Releases is the authoritative location
-        for published versions and downloadable
-        release assets. Availability depends on
-        what has actually been published.
-      </p>
-
-      <div class="release-links">
-
-        <a class="primary"
-           href="https://github.com/piyush2707/welvoxdive/releases">
-          Open releases ↗
-        </a>
-
-        <a class="secondary"
-           href="docs.html">
-          Installation guide
-        </a>
-
-      </div>
-
-    </section>
-
-    <section class="container platforms">
-
-      <div class="section-heading">
-        <h2>Choose your platform.</h2>
+        <h2>macOS</h2>
 
         <p>
-          Installer availability must be confirmed
-          from the official release assets.
+          Download the macOS disk image
+          and move WelvoxDive into Applications.
         </p>
-      </div>
 
-      <div class="platform-grid">
+        <a class="button"
+           href="https://github.com/piyush2707/welvoxdive/releases/download/v0.0.1/WelvoxDive-0.0.1-macOS.dmg">
+          Download for macOS
+          <span>↓</span>
+        </a>
 
-        <article class="platform">
-
-          <svg viewBox="0 0 40 40">
-            <rect x="4" y="5"
-                  width="32" height="23" rx="3"/>
-            <path d="M14 35H26M20 28V35"/>
-          </svg>
-
-          <h3>Windows</h3>
-
-          <p>
-            Desktop installer availability depends
-            on published Windows release assets.
-          </p>
-
-          <span class="availability">
-            Availability not verified
-          </span>
-
-        </article>
-
-        <article class="platform">
-
-          <svg viewBox="0 0 40 40">
-            <path d="M7 29C10 23 13 17
-                     18 17S25 25 33 12"/>
-            <path d="M26 12H33V19"/>
-          </svg>
-
-          <h3>macOS</h3>
-
-          <p>
-            Check official releases for any
-            published macOS-compatible packages.
-          </p>
-
-          <span class="availability">
-            Availability not verified
-          </span>
-
-        </article>
-
-        <article class="platform">
-
-          <svg viewBox="0 0 40 40">
-            <path d="M20 4C12 4 10 13
-                     10 23L5 31H35L30 23
-                     C30 13 28 4 20 4Z"/>
-            <path d="M16 15H24M17 10H17.1
-                     M23 10H23.1"/>
-          </svg>
-
-          <h3>Linux</h3>
-
-          <p>
-            Check official releases for any
-            published Linux packages or archives.
-          </p>
-
-          <span class="availability">
-            Availability not verified
-          </span>
-
-        </article>
-
-      </div>
-
-    </section>
-
-    <section class="container source">
-
-      <div>
-
-        <span class="eyebrow">
-          Open development
+        <span class="details">
+          macOS · DMG installer
         </span>
-
-        <h2>Look beneath the surface.</h2>
-
-        <p>
-          Explore the WelvoxDive repository,
-          inspect its source code, and follow
-          development directly on GitHub.
-        </p>
-
-        <a class="primary"
-           style="margin-top:25px"
-           href="https://github.com/piyush2707/welvoxdive">
-          Explore source code ↗
-        </a>
-
-      </div>
-
-      <div class="source-preview">
-        <small>WELVOXDIVE / REPOSITORY</small>
-
-        <code>
-          piyush2707 / welvoxdive<br>
-          ├── Application source<br>
-          ├── Project assets<br>
-          └── Website source
-        </code>
-      </div>
+      </article>
 
     </section>
 
-    <section class="container faq">
-
-      <div class="section-heading">
-        <h2>Before you begin.</h2>
-      </div>
-
-      <details>
-        <summary>
-          Where should I download WelvoxDive?
-        </summary>
-
-        <p>
-          Use the official GitHub Releases page.
-          Download only assets whose platform
-          compatibility you understand.
-        </p>
-      </details>
-
-      <details>
-        <summary>
-          Does WelvoxDive work on mobile?
-        </summary>
-
-        <p>
-          This website is designed for mobile
-          browsers. The desktop application
-          should not be assumed to support
-          Android or iOS without an explicitly
-          published compatible version.
-        </p>
-      </details>
-
-      <details>
-        <summary>
-          Can I inspect the application source?
-        </summary>
-
-        <p>
-          The linked GitHub repository is the
-          place to inspect publicly available
-          source files and project changes.
-        </p>
-      </details>
-
-      <details>
-        <summary>
-          What if no installer is available?
-        </summary>
-
-        <p>
-          If no compatible release asset exists,
-          a ready-to-install package cannot be
-          assumed. Check the repository and
-          documentation for supported setup
-          instructions.
-        </p>
-      </details>
-
-    </section>
-
-    <section class="closing">
-
-      <h2>Stay curious.</h2>
-
+    <section class="release">
       <p>
-        The beginning is only the beginning.
+        You are viewing the first public desktop release.
+        Check compatibility and release information before installation.
       </p>
 
-      <a class="primary"
-         href="https://github.com/piyush2707/welvoxdive/releases">
-        Explore releases ↗
+      <a href="https://github.com/piyush2707/welvoxdive/releases/tag/v0.0.1">
+        View official release ↗
       </a>
-
     </section>
-
   </main>
 
   <footer>
-
-    <span>
-      © <span id="year">2026</span> WelvoxDive
-    </span>
-
-    <span>
-      Created by Piyush Joshi.
-    </span>
-
+    WelvoxDive © 2026
   </footer>
-
-  <script>
-    document.getElementById("year").textContent =
-      new Date().getFullYear();
-  </script>
 
 </body>
 </html>
