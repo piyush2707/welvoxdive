@@ -19,9 +19,9 @@
     content="Work with your computer, naturally. Meet WelvoxDive, your intelligent desktop companion."
   >
 
-  <title>
-    WelvoxDive — Work Naturally
-  </title>
+  <title>WelvoxDive — Work Naturally</title>
+
+  <!-- Typography -->
 
   <link
     rel="preconnect"
@@ -39,137 +39,1628 @@
     rel="stylesheet"
   >
 
+  <!-- External design system -->
+
   <link
     rel="stylesheet"
-    href="styles.css"
+    type="text/css"
+    href="./styles.css?v=0.1.1"
   >
 
+  <!--
+    Self-contained homepage design.
+
+    This remains functional even if the
+    external stylesheet does not load.
+  -->
+
   <style>
-    /* Release information */
+
+    /* =====================================
+       01. DESIGN SYSTEM
+       ===================================== */
+
+    :root {
+      --bg: #F5F1E8;
+      --surface: #FFFCF5;
+      --ink: #242424;
+      --muted: #74736C;
+      --green: #9BBE9A;
+      --green-dark: #648963;
+      --green-soft: #E3ECD9;
+      --line: #DDD8CD;
+      --white: #FFFFFF;
+
+      --sans: "DM Sans",
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+
+      --serif: "Playfair Display",
+        Georgia,
+        serif;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      margin: 0;
+      background: var(--bg);
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-width: 280px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: var(--green);
+      color: var(--ink);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid var(--green-dark);
+      outline-offset: 5px;
+    }
+
+    main {
+      display: block;
+    }
+
+    /* No blocking loading overlay */
+
+    .loader {
+      display: none !important;
+      pointer-events: none !important;
+    }
+
+    /* =====================================
+       02. FLOATING NAVIGATION
+       ===================================== */
+
+    .site-header {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+
+      z-index: 100;
+
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+
+      width: calc(100% - 40px);
+      max-width: 1120px;
+
+      min-height: 68px;
+      padding: 10px 14px 10px 24px;
+
+      background: rgba(255, 252, 245, 0.94);
+      border: 1px solid var(--line);
+      border-radius: 60px;
+
+      box-shadow:
+        0 10px 40px rgba(36, 36, 36, 0.05);
+
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .wordmark {
+      flex-shrink: 0;
+
+      color: var(--ink);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      text-decoration: none;
+    }
+
+    .desktop-nav {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+    }
+
+    .desktop-nav a {
+      position: relative;
+
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+
+      transition: color 0.25s ease;
+    }
+
+    .desktop-nav a:hover,
+    .desktop-nav a.active {
+      color: var(--ink);
+    }
+
+    .desktop-nav a.active::after {
+      position: absolute;
+      right: 0;
+      bottom: -7px;
+      left: 0;
+
+      width: 5px;
+      height: 5px;
+      margin: auto;
+
+      background: var(--green-dark);
+      border-radius: 50%;
+
+      content: "";
+    }
+
+    .nav-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+
+      flex-shrink: 0;
+
+      min-height: 44px;
+      padding: 0 19px;
+
+      background: var(--ink);
+      color: var(--white);
+
+      border-radius: 40px;
+
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+
+      transition:
+        transform 0.25s ease,
+        background 0.25s ease;
+    }
+
+    .nav-action:hover {
+      transform: translateY(-2px);
+      background: #41413B;
+    }
+
+    .menu-toggle {
+      display: none;
+
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+
+      gap: 5px;
+
+      width: 44px;
+      height: 44px;
+
+      padding: 0;
+
+      background: var(--ink);
+      border: 0;
+      border-radius: 50%;
+
+      cursor: pointer;
+    }
+
+    .menu-toggle span {
+      display: block;
+
+      width: 18px;
+      height: 2px;
+
+      background: var(--white);
+      border-radius: 4px;
+
+      transition:
+        transform 0.25s ease,
+        opacity 0.25s ease;
+    }
+
+    .menu-toggle[aria-expanded="true"]
+    span:first-child {
+      transform: translateY(3.5px) rotate(45deg);
+    }
+
+    .menu-toggle[aria-expanded="true"]
+    span:last-child {
+      transform: translateY(-3.5px) rotate(-45deg);
+    }
+
+    .mobile-nav {
+      display: none !important;
+    }
+
+    /* =====================================
+       03. HERO
+       ===================================== */
+
+    .hero {
+      position: relative;
+
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+
+      min-height: 100vh;
+
+      padding: 180px 24px 70px;
+
+      overflow: hidden;
+      isolation: isolate;
+
+      text-align: center;
+    }
+
+    .hero-decoration {
+      position: absolute;
+      z-index: -1;
+
+      pointer-events: none;
+    }
+
+    .hero-decoration-one {
+      top: 150px;
+      left: -220px;
+
+      width: 600px;
+      height: 600px;
+
+      background:
+        radial-gradient(
+          circle,
+          rgba(155, 190, 154, 0.23),
+          transparent 68%
+        );
+
+      filter: blur(40px);
+    }
+
+    .hero-decoration-two {
+      top: 260px;
+      right: -250px;
+
+      width: 650px;
+      height: 650px;
+
+      background:
+        radial-gradient(
+          circle,
+          rgba(220, 224, 177, 0.22),
+          transparent 70%
+        );
+
+      filter: blur(45px);
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+
+      width: 100%;
+      max-width: 1100px;
+
+      margin: 0 auto;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+
+      min-height: 34px;
+      padding: 0 15px;
+
+      background: rgba(255, 252, 245, 0.7);
+      border: 1px solid var(--line);
+      border-radius: 30px;
+
+      color: var(--muted);
+
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .status-dot {
+      position: relative;
+
+      display: inline-block;
+
+      width: 8px;
+      height: 8px;
+
+      flex-shrink: 0;
+
+      background: var(--green-dark);
+      border-radius: 50%;
+
+      box-shadow:
+        0 0 0 4px rgba(155, 190, 154, 0.18);
+    }
+
+    .hero h1 {
+      max-width: 1000px;
+
+      margin: 34px auto 25px;
+
+      color: var(--ink);
+      font-family: var(--serif);
+
+      font-size: clamp(58px, 8vw, 118px);
+      font-weight: 500;
+
+      line-height: 0.99;
+      letter-spacing: -0.075em;
+    }
+
+    .hero h1 em {
+      color: var(--green-dark);
+      font-weight: 500;
+    }
+
+    .hero-description {
+      max-width: 610px;
+
+      margin: 0 auto;
+
+      color: var(--muted);
+
+      font-size: clamp(16px, 2vw, 19px);
+      font-weight: 400;
+
+      line-height: 1.8;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+
+      gap: 12px;
+
+      margin: 34px auto 0;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+
+      gap: 24px;
+
+      min-height: 56px;
+
+      padding: 0 23px;
+
+      border: 1px solid transparent;
+      border-radius: 60px;
+
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+
+      transition:
+        transform 0.25s ease,
+        background 0.25s ease,
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+    }
+
+    .button:hover {
+      transform: translateY(-4px);
+    }
+
+    .button span {
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    .button-primary {
+      background: var(--ink);
+      color: var(--white);
+
+      box-shadow:
+        0 8px 22px rgba(36, 36, 36, 0.12);
+    }
+
+    .button-primary:hover {
+      background: #42423C;
+
+      box-shadow:
+        0 12px 28px rgba(36, 36, 36, 0.18);
+    }
+
+    .button-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line);
+    }
+
+    .button-secondary:hover {
+      background: var(--green-soft);
+      border-color: var(--green);
+    }
+
+    .hero-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+
+      margin-top: 26px;
+
+      color: var(--muted);
+
+      font-size: 12px;
+    }
+
+    .note-line {
+      display: block;
+
+      width: 20px;
+      height: 1px;
+
+      background: var(--green-dark);
+    }
 
     .release-note {
       display: flex;
       align-items: center;
       justify-content: center;
       flex-wrap: wrap;
+
       gap: 8px;
-      margin-top: 18px;
-      font-size: 12px;
-      opacity: 0.7;
+
+      margin-top: 16px;
+
+      color: var(--muted);
+
+      font-size: 11px;
     }
 
     .release-note a {
-      color: inherit;
+      color: var(--green-dark);
+
       text-decoration: underline;
-      text-underline-offset: 3px;
+      text-underline-offset: 4px;
     }
 
-    /* Mobile navigation */
+    /* =====================================
+       04. PRODUCT SHOWCASE
+       ===================================== */
 
-    .mobile-nav {
-      display: none;
+    .hero-showcase {
+      position: relative;
+
+      width: 100%;
+      max-width: 1040px;
+
+      margin: 105px auto 0;
+
+      padding: 35px;
+
+      background:
+        linear-gradient(
+          145deg,
+          #F0F2DF,
+          #DCE8D4 52%,
+          #E9E9D5
+        );
+
+      border: 1px solid rgba(100, 137, 99, 0.22);
+      border-radius: 38px;
+
+      box-shadow:
+        0 35px 100px rgba(77, 100, 69, 0.15);
+
+      isolation: isolate;
+    }
+
+    .showcase-glow {
+      position: absolute;
+      z-index: -1;
+
+      inset: 0;
+
+      background:
+        radial-gradient(
+          circle at 50% 30%,
+          rgba(255, 255, 255, 0.65),
+          transparent 65%
+        );
+
+      border-radius: inherit;
+
+      pointer-events: none;
+    }
+
+    .showcase-label {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      gap: 10px;
+
+      margin: 0 0 25px;
+
+      color: #5C7057;
+
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .desktop-scene {
+      position: relative;
+
+      max-width: 880px;
+
+      margin: 0 auto;
+
+      background: #F8F8F2;
+      border: 1px solid rgba(36, 36, 36, 0.13);
+      border-radius: 22px;
+
+      box-shadow:
+        0 25px 60px rgba(45, 65, 40, 0.18);
+
+      text-align: left;
+    }
+
+    .desktop-topbar {
+      display: flex;
+      align-items: center;
+
+      gap: 15px;
+
+      min-height: 58px;
+
+      padding: 0 20px;
+
+      border-bottom: 1px solid #E6E6DD;
+    }
+
+    .desktop-brand {
+      color: var(--ink);
+
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .desktop-caption {
+      color: #929187;
+
+      font-size: 9px;
+      letter-spacing: 1px;
+    }
+
+    .desktop-indicator {
+      width: 8px;
+      height: 8px;
+
+      margin-left: auto;
+
+      background: var(--green-dark);
+      border-radius: 50%;
+    }
+
+    .workspace {
+      display: grid;
+
+      grid-template-columns: 175px minmax(0, 1fr);
+
+      min-height: 425px;
+    }
+
+    .workspace-sidebar {
+      display: flex;
+      flex-direction: column;
+
+      gap: 9px;
+
+      padding: 24px 12px;
+
+      border-right: 1px solid #E6E6DD;
+    }
+
+    .sidebar-heading {
+      margin: 0 8px 12px;
+
+      color: #929187;
+
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .sidebar-item {
+      display: flex;
+      align-items: center;
+
+      gap: 10px;
+
+      padding: 11px 10px;
+
+      color: #77776E;
+
+      border-radius: 9px;
+
+      font-size: 12px;
+    }
+
+    .sidebar-item span {
+      color: var(--green-dark);
+    }
+
+    .sidebar-item.selected {
+      background: #E8EEE0;
+      color: var(--ink);
+
+      font-weight: 700;
+    }
+
+    .sidebar-bottom {
+      display: flex;
+      align-items: center;
+
+      gap: 7px;
+
+      margin: auto 8px 0;
+
+      color: #929187;
+
+      font-size: 9px;
+    }
+
+    .online-dot {
+      width: 7px;
+      height: 7px;
+
+      flex-shrink: 0;
+
+      background: var(--green-dark);
+      border-radius: 50%;
+    }
+
+    .workspace-main {
+      min-width: 0;
+
+      padding: 32px;
+    }
+
+    .workspace-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      gap: 10px;
+    }
+
+    .small-label {
+      display: block;
+
+      color: #929187;
+
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 1.3px;
+    }
+
+    .workspace-heading h2 {
+      margin: 8px 0 0;
+
+      color: var(--ink);
+
+      font-size: 29px;
+      font-weight: 600;
+      letter-spacing: -1px;
+    }
+
+    .avatar {
+      display: grid;
+
+      width: 42px;
+      height: 42px;
+
+      flex-shrink: 0;
+
+      place-items: center;
+
+      background: var(--green-soft);
+      color: var(--green-dark);
+
+      border-radius: 50%;
+
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .workspace-card {
+      margin-top: 28px;
+
+      padding: 25px;
+
+      background:
+        linear-gradient(
+          135deg,
+          #F0F3E8,
+          #E6EDDB
+        );
+
+      border: 1px solid #DCE5D2;
+      border-radius: 18px;
+    }
+
+    .workspace-card h3 {
+      max-width: 420px;
+
+      margin: 13px 0 8px;
+
+      color: var(--ink);
+
+      font-family: var(--serif);
+
+      font-size: 32px;
+      font-weight: 500;
+
+      line-height: 1.12;
+      letter-spacing: -1px;
+    }
+
+    .workspace-card p {
+      max-width: 420px;
+
+      margin: 0;
+
+      color: var(--muted);
+
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .fake-input {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      gap: 10px;
+
+      margin-top: 20px;
+
+      padding: 10px 12px 10px 15px;
+
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid #E2E6D9;
+      border-radius: 10px;
+
+      color: #9A9A90;
+
+      font-size: 11px;
+    }
+
+    .send-icon {
+      display: grid;
+
+      width: 28px;
+      height: 28px;
+
+      flex-shrink: 0;
+
+      place-items: center;
+
+      background: var(--ink);
+      color: var(--white);
+
+      border-radius: 8px;
+
+      font-size: 15px;
+    }
+
+    .workspace-bottom {
+      display: grid;
+
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+
+      gap: 10px;
+
+      margin-top: 15px;
+    }
+
+    .mini-card {
+      display: flex;
+      flex-direction: column;
+
+      gap: 6px;
+
+      min-width: 0;
+
+      padding: 14px;
+
+      background: var(--white);
+      border: 1px solid #EAEAE2;
+      border-radius: 12px;
+    }
+
+    .mini-icon {
+      color: var(--green-dark);
+
+      font-size: 20px;
+    }
+
+    .mini-card strong {
+      color: var(--ink);
+
+      font-size: 12px;
+    }
+
+    .mini-card small {
+      color: var(--muted);
+
+      font-size: 10px;
+    }
+
+    /* =====================================
+       05. FLOATING ASSISTANT
+       ===================================== */
+
+    .floating-assistant {
+      position: absolute;
+
+      right: -15px;
+      bottom: 25px;
+
+      z-index: 3;
+
+      width: 255px;
+
+      padding: 14px;
+
+      background: rgba(255, 255, 255, 0.97);
+      border: 1px solid #E7E7DE;
+      border-radius: 18px;
+
+      box-shadow:
+        0 15px 40px rgba(36, 36, 36, 0.15);
+
+      animation: floatAssistant 5s ease-in-out infinite;
+    }
+
+    @keyframes floatAssistant {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .assistant-top {
+      display: flex;
+      align-items: center;
+
+      gap: 10px;
+    }
+
+    .assistant-avatar {
+      display: grid;
+
+      width: 34px;
+      height: 34px;
+
+      flex-shrink: 0;
+
+      place-items: center;
+
+      background: var(--green-soft);
+      color: var(--green-dark);
+
+      border-radius: 50%;
+
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .assistant-top strong,
+    .assistant-top small {
+      display: block;
+    }
+
+    .assistant-top strong {
+      color: var(--ink);
+
+      font-size: 12px;
+    }
+
+    .assistant-top small {
+      margin-top: 3px;
+
+      color: var(--muted);
+
+      font-size: 9px;
+    }
+
+    .assistant-status {
+      width: 7px;
+      height: 7px;
+
+      margin-left: auto;
+
+      background: var(--green-dark);
+      border-radius: 50%;
+    }
+
+    .assistant-message {
+      margin-top: 13px;
+
+      padding: 11px;
+
+      background: #F4F5EE;
+      color: #55564F;
+
+      border-radius: 10px;
+
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .assistant-input {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      margin-top: 9px;
+
+      padding: 9px;
+
+      border: 1px solid #EEEEEA;
+      border-radius: 8px;
+
+      color: #929187;
+
+      font-size: 10px;
+    }
+
+    .showcase-caption {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+
+      gap: 16px;
+
+      margin-top: 28px;
+
+      color: #64735D;
+
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .caption-divider {
+      width: 4px;
+      height: 4px;
+
+      background: var(--green-dark);
+      border-radius: 50%;
+    }
+
+    .demo-disclaimer {
+      margin: 12px 0 0;
+
+      color: #75816F;
+
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    /* =====================================
+       06. SCROLL INDICATOR
+       ===================================== */
+
+    .scroll-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+
+      gap: 8px;
+
+      margin-top: 45px;
+
+      color: var(--muted);
+
+      font-size: 9px;
+      letter-spacing: 2px;
+    }
+
+    .scroll-arrow {
+      color: var(--green-dark);
+
+      font-size: 20px;
+      letter-spacing: 0;
+
+      animation: scrollFloat 2s ease-in-out infinite;
+    }
+
+    @keyframes scrollFloat {
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(6px);
+      }
+    }
+
+    /* =====================================
+       07. INTRODUCTION
+       ===================================== */
+
+    .intro-section {
+      position: relative;
+
+      padding: 140px 24px;
+
+      text-align: center;
+    }
+
+    .section-kicker {
+      display: block;
+
+      color: var(--green-dark);
+
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.5px;
+    }
+
+    .intro-section h2,
+    .closing-section h2 {
+      margin: 25px auto;
+
+      color: var(--ink);
+
+      font-family: var(--serif);
+
+      font-size: clamp(45px, 7vw, 86px);
+      font-weight: 500;
+
+      line-height: 1.05;
+      letter-spacing: -0.065em;
+    }
+
+    .intro-section h2 em,
+    .closing-section h2 em {
+      color: var(--green-dark);
+      font-weight: 500;
+    }
+
+    .intro-section p {
+      max-width: 570px;
+
+      margin: 0 auto;
+
+      color: var(--muted);
+
+      font-size: 18px;
+      line-height: 1.8;
+    }
+
+    .text-link {
+      display: inline-flex;
+      align-items: center;
+
+      gap: 15px;
+
+      margin-top: 28px;
+
+      padding-bottom: 5px;
+
+      color: var(--ink);
+
+      border-bottom: 1px solid var(--green-dark);
+
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
+
+      transition: gap 0.25s ease;
+    }
+
+    .text-link:hover {
+      gap: 22px;
+    }
+
+    .text-link span {
+      color: var(--green-dark);
+    }
+
+    /* =====================================
+       08. CLOSING SECTION
+       ===================================== */
+
+    .closing-section {
+      position: relative;
+
+      max-width: 1120px;
+
+      margin: 0 auto 80px;
+
+      padding: 105px 24px;
+
+      background:
+        radial-gradient(
+          circle at 50% 0%,
+          #F1F3E5,
+          #E1EBD9 70%
+        );
+
+      border: 1px solid #D9E4D1;
+      border-radius: 35px;
+
+      text-align: center;
+    }
+
+    .closing-section h2 {
+      max-width: 850px;
+
+      margin-bottom: 35px;
+    }
+
+    .closing-section .release-note {
+      margin-top: 20px;
+    }
+
+    /* =====================================
+       09. FOOTER
+       ===================================== */
+
+    .site-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+
+      gap: 15px;
+
+      max-width: 1120px;
+
+      margin: 0 auto;
+
+      padding: 30px 0 45px;
+
+      color: var(--muted);
+
+      border-top: 1px solid var(--line);
+
+      font-size: 11px;
+    }
+
+    .footer-wordmark {
+      color: var(--ink);
+
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.8px;
+      text-decoration: none;
+    }
+
+    .site-footer p {
+      margin: 0;
+    }
+
+    /* =====================================
+       10. MOBILE AND TABLET
+       ===================================== */
+
+    @media (max-width: 850px) {
+
+      .desktop-nav {
+        gap: 17px;
+      }
+
+      .desktop-nav a {
+        font-size: 12px;
+      }
+
+      .site-header {
+        gap: 14px;
+      }
+
+      .hero {
+        padding-top: 155px;
+      }
     }
 
     @media (max-width: 768px) {
-      .mobile-nav.is-open {
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
 
-        width: calc(100% - 40px);
+      .site-header {
+        top: 12px;
+
+        width: calc(100% - 24px);
+
+        min-height: 60px;
+
+        padding: 7px 8px 7px 17px;
+      }
+
+      .wordmark {
+        font-size: 19px;
+      }
+
+      .desktop-nav {
+        display: none !important;
+      }
+
+      .nav-action {
+        margin-left: auto;
+
+        min-height: 42px;
+
+        padding: 0 15px;
+      }
+
+      .menu-toggle {
+        display: flex !important;
+      }
+
+      .mobile-nav.is-open {
+        position: fixed;
+
+        top: 82px;
+        left: 50%;
+
+        z-index: 110;
+
+        display: flex !important;
+        flex-direction: column;
+
+        gap: 8px;
+
+        width: calc(100% - 24px);
         max-width: 520px;
 
-        margin: 10px auto;
-        padding: 24px;
+        margin: 0;
+
+        padding: 14px;
+
+        transform: translateX(-50%);
 
         background: #FFFCF5;
-        border: 1px solid #DDD8CD;
-        border-radius: 20px;
+        border: 1px solid var(--line);
+        border-radius: 24px;
 
-        position: relative;
-        z-index: 50;
+        box-shadow:
+          0 18px 45px rgba(36, 36, 36, 0.15);
       }
 
       .mobile-nav a {
-        color: #242424;
-        text-decoration: none;
+        padding: 14px 16px;
+
+        color: var(--ink);
+
+        border-radius: 12px;
+
         font-size: 15px;
         font-weight: 600;
+        text-decoration: none;
       }
 
       .mobile-nav a.active {
-        color: #6D916B;
+        background: var(--green-soft);
+        color: var(--green-dark);
       }
 
-      .mobile-nav a:hover {
-        opacity: 0.65;
+      .hero {
+        min-height: auto;
+
+        padding: 145px 16px 55px;
+      }
+
+      .hero h1 {
+        margin-top: 30px;
+
+        font-size: clamp(47px, 9vw, 76px);
+
+        letter-spacing: -0.065em;
+      }
+
+      .hero-description {
+        font-size: 15px;
+      }
+
+      .hero-showcase {
+        margin-top: 75px;
+
+        padding: 18px;
+
+        border-radius: 25px;
+      }
+
+      .desktop-scene {
+        border-radius: 15px;
+      }
+
+      .workspace {
+        grid-template-columns: 115px minmax(0, 1fr);
+
+        min-height: 360px;
+      }
+
+      .workspace-sidebar {
+        padding: 18px 7px;
+      }
+
+      .sidebar-item {
+        gap: 6px;
+
+        padding: 9px 5px;
+
+        font-size: 10px;
+      }
+
+      .sidebar-heading {
+        margin-left: 5px;
+
+        font-size: 8px;
+      }
+
+      .sidebar-bottom {
+        margin-left: 5px;
+
+        font-size: 8px;
+      }
+
+      .workspace-main {
+        padding: 18px;
+      }
+
+      .workspace-heading h2 {
+        font-size: 23px;
+      }
+
+      .avatar {
+        width: 34px;
+        height: 34px;
+
+        font-size: 15px;
+      }
+
+      .workspace-card {
+        margin-top: 20px;
+
+        padding: 18px;
+      }
+
+      .workspace-card h3 {
+        font-size: 25px;
+      }
+
+      .workspace-bottom {
+        gap: 6px;
+      }
+
+      .mini-card {
+        gap: 5px;
+
+        padding: 9px;
+      }
+
+      .mini-card strong {
+        font-size: 10px;
+      }
+
+      .mini-card small {
+        font-size: 8px;
+      }
+
+      .mini-icon {
+        font-size: 17px;
+      }
+
+      .floating-assistant {
+        position: relative;
+
+        right: auto;
+        bottom: auto;
+
+        width: calc(100% - 34px);
+        max-width: 320px;
+
+        margin: 0 auto 18px;
+
+        animation: none;
+      }
+
+      .showcase-caption {
+        gap: 10px;
+
+        font-size: 8px;
+        letter-spacing: 1px;
+      }
+
+      .intro-section {
+        padding: 95px 20px;
+      }
+
+      .intro-section p {
+        font-size: 16px;
+      }
+
+      .closing-section {
+        margin: 0 12px 50px;
+
+        padding: 65px 18px;
+
+        border-radius: 24px;
+      }
+
+      .site-footer {
+        justify-content: center;
+        flex-direction: column;
+
+        margin: 0 16px;
+
+        padding-bottom: 35px;
+
+        text-align: center;
       }
     }
 
-    @media (min-width: 769px) {
-      .mobile-nav,
-      .mobile-nav.is-open {
-        display: none !important;
+    /* =====================================
+       11. SMALL PHONES
+       ===================================== */
+
+    @media (max-width: 420px) {
+
+      .hero h1 {
+        font-size: 46px;
+      }
+
+      .hero-actions {
+        flex-direction: column;
+      }
+
+      .hero-actions .button {
+        width: 100%;
+        max-width: 300px;
+      }
+
+      .hero-showcase {
+        padding: 12px;
+      }
+
+      .workspace {
+        grid-template-columns: 90px minmax(0, 1fr);
+      }
+
+      .workspace-main {
+        padding: 13px;
+      }
+
+      .workspace-heading h2 {
+        font-size: 19px;
+      }
+
+      .workspace-card {
+        padding: 14px;
+      }
+
+      .workspace-card h3 {
+        font-size: 23px;
+      }
+
+      .workspace-card p {
+        font-size: 11px;
+      }
+
+      .mini-card {
+        padding: 7px;
+      }
+
+      .mini-card strong {
+        font-size: 9px;
+      }
+
+      .mini-card small {
+        display: none;
+      }
+
+      .desktop-caption {
+        font-size: 7px;
       }
     }
 
-    /* Product preview note */
+    @media (max-width: 330px) {
 
-    .demo-disclaimer {
-      text-align: center;
-      font-size: 11px;
-      opacity: 0.6;
-      margin-top: 14px;
+      .hero h1 {
+        font-size: 39px;
+      }
+
+      .nav-action {
+        display: none;
+      }
+
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace-sidebar {
+        display: none;
+      }
+
+      .hero-showcase {
+        padding: 9px;
+      }
     }
 
-    /* Keyboard accessibility */
-
-    a:focus-visible,
-    button:focus-visible {
-      outline: 3px solid #6D916B;
-      outline-offset: 4px;
-    }
-
-    /* Reduced motion */
+    /* =====================================
+       12. ACCESSIBILITY
+       ===================================== */
 
     @media (prefers-reduced-motion: reduce) {
+
       *,
       *::before,
       *::after {
+        scroll-behavior: auto !important;
+
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+
         transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
       }
     }
+
   </style>
+
 </head>
 
 
 <body>
 
-  <!-- ================================
-       LOADING SCREEN
-       ================================ -->
-
-  <div
-    class="loader"
-    id="loader"
-    aria-label="Loading WelvoxDive"
-  >
-    <span>WelvoxDive</span>
-  </div>
-
-
-  <!-- ================================
-       MAIN NAVIGATION
-       ================================ -->
+  <!-- =====================================
+       FLOATING NAVIGATION
+       ===================================== -->
 
   <header class="site-header">
 
     <a
       class="wordmark"
-      href="index.html"
+      href="./index.html"
       aria-label="WelvoxDive home"
     >
       WelvoxDive
@@ -182,25 +1673,25 @@
 
       <a
         class="active"
-        href="index.html"
+        href="./index.html"
         aria-current="page"
       >
         Home
       </a>
 
-      <a href="features.html">
+      <a href="./features.html">
         Features
       </a>
 
-      <a href="safety.html">
+      <a href="./safety.html">
         Safety
       </a>
 
-      <a href="download.html">
+      <a href="./download.html">
         Download
       </a>
 
-      <a href="docs.html">
+      <a href="./docs.html">
         Docs
       </a>
 
@@ -208,9 +1699,10 @@
 
     <a
       class="nav-action"
-      href="download.html"
+      href="./download.html"
     >
-      Get Started <span>↗</span>
+      Get Started
+      <span>↗</span>
     </a>
 
     <button
@@ -228,10 +1720,7 @@
   </header>
 
 
-  <!-- ================================
-       MOBILE NAVIGATION
-       Controlled by script.js
-       ================================ -->
+  <!-- Mobile navigation -->
 
   <nav
     class="mobile-nav"
@@ -241,25 +1730,25 @@
 
     <a
       class="active"
-      href="index.html"
+      href="./index.html"
       aria-current="page"
     >
       Home
     </a>
 
-    <a href="features.html">
+    <a href="./features.html">
       Features
     </a>
 
-    <a href="safety.html">
+    <a href="./safety.html">
       Safety
     </a>
 
-    <a href="download.html">
+    <a href="./download.html">
       Download
     </a>
 
-    <a href="docs.html">
+    <a href="./docs.html">
       Docs
     </a>
 
@@ -268,9 +1757,9 @@
 
   <main>
 
-    <!-- ================================
-         HERO SECTION
-         ================================ -->
+    <!-- ===================================
+         HERO
+         =================================== -->
 
     <section class="hero">
 
@@ -283,6 +1772,7 @@
         class="hero-decoration hero-decoration-two"
         aria-hidden="true"
       ></div>
+
 
       <div class="hero-content">
 
@@ -318,11 +1808,13 @@
 
           <a
             class="button button-primary"
-            href="download.html"
+            href="./download.html"
           >
+
             Download WelvoxDive
 
             <span>↗</span>
+
           </a>
 
 
@@ -330,9 +1822,11 @@
             class="button button-secondary"
             href="#demo"
           >
+
             Explore the Preview
 
             <span>↓</span>
+
           </a>
 
         </div>
@@ -346,8 +1840,6 @@
 
         </div>
 
-
-        <!-- Official release information -->
 
         <div class="release-note">
 
@@ -366,16 +1858,19 @@
       </div>
 
 
-      <!-- ================================
+      <!-- =================================
            CINEMATIC PRODUCT SHOWCASE
-           ================================ -->
+           ================================= -->
 
       <div
         class="hero-showcase"
         id="demo"
       >
 
-        <div class="showcase-glow"></div>
+        <div
+          class="showcase-glow"
+          aria-hidden="true"
+        ></div>
 
 
         <div class="showcase-label">
@@ -410,7 +1905,6 @@
 
           <div class="workspace">
 
-
             <!-- Workspace sidebar -->
 
             <aside class="workspace-sidebar">
@@ -418,6 +1912,7 @@
               <div class="sidebar-heading">
                 WORKSPACE
               </div>
+
 
               <div class="sidebar-item selected">
 
@@ -427,6 +1922,7 @@
 
               </div>
 
+
               <div class="sidebar-item">
 
                 <span>⌘</span>
@@ -434,6 +1930,7 @@
                 Tasks
 
               </div>
+
 
               <div class="sidebar-item">
 
@@ -443,6 +1940,7 @@
 
               </div>
 
+
               <div class="sidebar-item">
 
                 <span>⚙</span>
@@ -450,6 +1948,7 @@
                 Settings
 
               </div>
+
 
               <div class="sidebar-bottom">
 
@@ -480,6 +1979,7 @@
 
                 </div>
 
+
                 <div class="avatar">
                   W
                 </div>
@@ -487,13 +1987,14 @@
               </div>
 
 
-              <!-- Main assistant card -->
+              <!-- Assistant card -->
 
               <div class="workspace-card">
 
                 <span class="small-label">
                   YOUR COMPANION
                 </span>
+
 
                 <h3>
 
@@ -502,6 +2003,7 @@
 
                 </h3>
 
+
                 <p>
 
                   Give your computer a direction.
@@ -509,6 +2011,7 @@
                   WelvoxDive helps you take it further.
 
                 </p>
+
 
                 <div class="fake-input">
 
@@ -525,7 +2028,7 @@
               </div>
 
 
-              <!-- Workspace capabilities -->
+              <!-- Capabilities -->
 
               <div class="workspace-bottom">
 
@@ -586,7 +2089,7 @@
           </div>
 
 
-          <!-- Floating desktop assistant -->
+          <!-- Floating assistant -->
 
           <div class="floating-assistant">
 
@@ -595,6 +2098,7 @@
               <div class="assistant-avatar">
                 W
               </div>
+
 
               <div>
 
@@ -607,6 +2111,7 @@
                 </small>
 
               </div>
+
 
               <span class="assistant-status"></span>
 
@@ -687,9 +2192,9 @@
     </section>
 
 
-    <!-- ================================
+    <!-- ===================================
          INTRODUCTION
-         ================================ -->
+         =================================== -->
 
     <section class="intro-section">
 
@@ -722,7 +2227,7 @@
 
       <a
         class="text-link"
-        href="features.html"
+        href="./features.html"
       >
 
         Discover what it can do
@@ -734,9 +2239,9 @@
     </section>
 
 
-    <!-- ================================
-         FINAL CALL TO ACTION
-         ================================ -->
+    <!-- ===================================
+         DOWNLOADS
+         =================================== -->
 
     <section class="closing-section">
 
@@ -754,21 +2259,37 @@
       </h2>
 
 
-      <a
-        class="button button-primary"
-        href="download.html"
-      >
+      <div class="hero-actions">
 
-        Get WelvoxDive
+        <a
+          class="button button-primary"
+          href="https://github.com/piyush2707/welvoxdive/releases/download/v0.0.1/WelvoxDive-0.0.1-Windows-x64.exe"
+        >
 
-        <span>↗</span>
+          Download for Windows
 
-      </a>
+          <span>↗</span>
+
+        </a>
+
+
+        <a
+          class="button button-secondary"
+          href="https://github.com/piyush2707/welvoxdive/releases/download/v0.0.1/WelvoxDive-0.0.1-macOS.dmg"
+        >
+
+          Download for macOS
+
+          <span>↗</span>
+
+        </a>
+
+      </div>
 
 
       <div class="release-note">
 
-        Available as a first desktop release.
+        Version 0.1.0 · First desktop release
 
       </div>
 
@@ -777,15 +2298,15 @@
   </main>
 
 
-  <!-- ================================
+  <!-- =====================================
        FOOTER
-       ================================ -->
+       ===================================== -->
 
   <footer class="site-footer">
 
     <a
       class="footer-wordmark"
-      href="index.html"
+      href="./index.html"
     >
       WelvoxDive
     </a>
@@ -807,22 +2328,141 @@
 
     <span>
 
-      © <span data-year>2026</span> WelvoxDive
+      © <span id="currentYear">2026</span>
+      WelvoxDive
 
     </span>
 
   </footer>
 
 
-  <!-- ================================
-       UNIFIED INTERACTION ENGINE
+  <!-- =====================================
+       SELF-CONTAINED INTERACTIONS
 
-       IMPORTANT:
-       Only one JavaScript file.
-       No duplicate inline navigation.
-       ================================ -->
+       No external JavaScript required.
+       ===================================== -->
 
-  <script src="script.js"></script>
+  <script>
+
+    (function () {
+      "use strict";
+
+      var menuButton =
+        document.getElementById("menuToggle");
+
+      var mobileNav =
+        document.getElementById("mobileNav");
+
+      var year =
+        document.getElementById("currentYear");
+
+
+      function closeMenu() {
+        if (!menuButton || !mobileNav) {
+          return;
+        }
+
+        mobileNav.classList.remove("is-open");
+
+        menuButton.setAttribute(
+          "aria-expanded",
+          "false"
+        );
+
+        menuButton.setAttribute(
+          "aria-label",
+          "Open navigation"
+        );
+      }
+
+
+      function toggleMenu() {
+        if (!menuButton || !mobileNav) {
+          return;
+        }
+
+        var isOpen =
+          menuButton.getAttribute(
+            "aria-expanded"
+          ) === "true";
+
+        if (isOpen) {
+          closeMenu();
+          return;
+        }
+
+        mobileNav.classList.add("is-open");
+
+        menuButton.setAttribute(
+          "aria-expanded",
+          "true"
+        );
+
+        menuButton.setAttribute(
+          "aria-label",
+          "Close navigation"
+        );
+      }
+
+
+      if (menuButton && mobileNav) {
+
+        menuButton.addEventListener(
+          "click",
+          toggleMenu
+        );
+
+
+        document.addEventListener(
+          "click",
+          function (event) {
+
+            if (
+              !mobileNav.contains(event.target) &&
+              !menuButton.contains(event.target)
+            ) {
+              closeMenu();
+            }
+
+          }
+        );
+
+
+        document.addEventListener(
+          "keydown",
+          function (event) {
+
+            if (event.key === "Escape") {
+              closeMenu();
+              menuButton.focus();
+            }
+
+          }
+        );
+
+
+        window.addEventListener(
+          "resize",
+          function () {
+
+            if (window.innerWidth > 768) {
+              closeMenu();
+            }
+
+          }
+        );
+
+      }
+
+
+      if (year) {
+        year.textContent =
+          new Date().getFullYear();
+      }
+
+    })();
+
+  </script>
 
 </body>
 
