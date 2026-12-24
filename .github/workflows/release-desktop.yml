@@ -20,8 +20,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 51499481822 \
-            --name windows-installer \
+          gh run download 51494268734 \
+            --name WelvoxDive-Windows-x64 \
             --dir installers/windows
 
       - name: Download successful macOS build
@@ -33,12 +33,27 @@ jobs:
             --dir installers/macos
 
       - name: Locate and verify installers
+        shell: bash
         run: |
-          WINDOWS=$(find installers/windows -type f -name "*.exe" | head -n 1)
-          MACOS=$(find installers/macos -type f -name "*.dmg" | head -n 1)
+          set -euo pipefail
 
-          test -n "$WINDOWS"
-          test -n "$MACOS"
+          WINDOWS=$(find installers/windows \
+            -type f -iname "*.exe" | head -n 1)
+
+          MACOS=$(find installers/macos \
+            -type f -iname "*.dmg" | head -n 1)
+
+          if [ -z "$WINDOWS" ]; then
+            echo "Windows EXE not found"
+            find installers -type f
+            exit 1
+          fi
+
+          if [ -z "$MACOS" ]; then
+            echo "macOS DMG not found"
+            find installers -type f
+            exit 1
+          fi
 
           mkdir -p release
 
@@ -48,6 +63,7 @@ jobs:
           cp "$MACOS" \
             release/WelvoxDive-0.0.1-macOS.dmg
 
+          echo "Installers ready:"
           ls -lh release/
 
       - name: Attach installers to existing release
