@@ -7,7 +7,7 @@
 
 <p align="center">
   <img
-    src="assets/images/website.jpg"
+    src="assets/website.jpg"
     alt="Welvoxdive Website Preview"
     width="100%"
   />
