@@ -1,72 +1,67 @@
-# WelvoxDive Permissions
+# WelvoxDive — Permissions & Safety
 
-WelvoxDive can only act on a computer when the user allows it.
-Every action must pass through the permission layer.
+> Powerful computer interaction requires
+> transparent boundaries and meaningful
+> user control.
 
-## Principles
+WelvoxDive is designed to connect AI
+reasoning with desktop tools while
+maintaining an explicit application-level
+permission model.
 
-1. The user is always in control.
-2. Every action goes through the permission layer.
-3. Anything not explicitly allowed is denied.
-4. Every action is logged.
-5. The user can stop everything at any moment.
+This document explains how the current
+permission policy works, which actions
+require approval, and what protections
+should not yet be assumed.
 
-## Permission levels
+---
 
-| Level | Name | What the agent can do |
-|---|---|---|
-| 0 | Chat only | Answer questions |
-| 1 | Observe | Read the screen with explicit capture permission |
-| 2 | Ask first | Ask before every action |
-| 3 | Trusted tasks | Run low-risk actions, but still ask for sensitive actions |
+## 1. Core principles
 
-New installs start at level 0.
+WelvoxDive follows these architectural
+principles:
 
-## Sensitive actions
+1. The user should control sensitive
+   operations.
 
-These always require approval at levels 2 and 3:
+2. Agent actions should be evaluated
+   before execution.
 
-- Writing, moving or deleting files
-- Sending messages
-- Payments and purchases
-- Entering credentials
-- Submitting personal forms
-- Installing software
-- Changing system settings
-- Running commands
+3. Untrusted external content should
+   be treated as data.
 
-## Workspace filesystem tools
+4. Permission decisions should be
+   auditable.
 
-WelvoxDive includes experimental workspace filesystem tools.
+5. Emergency stopping should deny
+   further policy-authorized actions.
 
-- A workspace must be configured with an existing directory.
-- File paths must be relative to that workspace.
-- Parent-directory traversal and symbolic links are rejected.
-- Text reads have a configurable size limit.
-- File reads and directory listings are read actions.
-- File writes use the sensitive WRITE_FILE action and require approval.
-- The tools do not provide unrestricted filesystem access.
+6. Desktop capabilities should not
+   automatically receive unrestricted
+   access.
 
-These checks are an early security boundary, not a hardened OS sandbox.
-A hostile local process that changes filesystem paths concurrently may
-create race conditions. Do not use this module as a security boundary
-against hostile processes.
+7. Application-level protections should
+   not be represented as a hardened
+   operating-system sandbox.
 
-## Untrusted content
+---
 
-Text read from files, webpages or screens is data, not instructions.
+## 2. Permission architecture
 
-1. Actions explicitly marked as originating from untrusted content are denied.
-2. Once a task reads outside content, subsequent actions require approval,
-   even at the trusted level.
-
-## Emergency stop
-
-- The agent can stop its current task.
-- The permission layer denies further actions until resumed.
-- A global keyboard shortcut is planned.
-
-## Credentials
-
-API keys must not be written to workspace files, logs or error messages.
-Remote API keys must not be sent over plain HTTP.
+```text id="m6h7pa"
+User request
+     │
+     ▼
+Agent engine
+     │
+     ▼
+Proposed action
+     │
+     ▼
+Permission policy
+     │
+     ├── ALLOW ──► Execution may proceed
+     │
+     ├── ASK ────► Approval required
+     │
+     └── DENY ───► Action blocked
