@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#F5F1E8">
+  <meta name="description" content="Explore what WelvoxDive is designed to do.">
+
+  <title>Features — WelvoxDive</title>
+
+  <style>
+    :root {
+      --bg: #F5F1E8;
+      --ink: #242424;
+      --muted: #74736C;
+      --green: #9BBE9A;
+      --line: rgba(36,36,36,.12);
+      --serif: Georgia, "Times New Roman", serif;
+      --sans: -apple-system, BlinkMacSystemFont,
+              "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .nav {
+      position: fixed;
+      z-index: 20;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92%, 850px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 12px 18px;
+      border: 1px solid rgba(255,255,255,.7);
+      border-radius: 50px;
+      background: rgba(250,248,242,.85);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 8px 35px rgba(0,0,0,.07);
+    }
+
+    .brand {
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -.9px;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: #648963;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 25px;
+      font-size: 13px;
+    }
+
+    .nav-links a {
+      opacity: .65;
+    }
+
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      opacity: 1;
+    }
+
+    .nav-cta {
+      padding: 10px 15px;
+      background: var(--ink);
+      color: white;
+      border-radius: 30px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .hero {
+      min-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 145px 24px 75px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 7px;
+      height: 7px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+
+    h1, h2, p {
+      margin: 0;
+    }
+
+    h1 {
+      margin-top: 25px;
+      font-family: var(--serif);
+      font-weight: 400;
+      font-size: clamp(56px, 9vw, 120px);
+      line-height: .95;
+      letter-spacing: -.075em;
+    }
+
+    h1 em {
+      font-weight: 400;
+      color: #668565;
+    }
+
+    .hero p {
+      max-width: 480px;
+      margin-top: 28px;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--muted);
+    }
+
+    .explorer {
+      width: min(1100px, 92%);
+      margin: 0 auto 120px;
+    }
+
+    .section-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 20px;
+      padding-bottom: 25px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-heading h2 {
+      font-family: var(--serif);
+      font-size: clamp(32px, 5vw, 56px);
+      font-weight: 400;
+      letter-spacing: -.06em;
+    }
+
+    .section-heading p {
+      max-width: 230px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .feature-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .feature-tab {
+      text-align: left;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background .25s, border-color .25s;
+    }
+
+    .feature-tab:hover,
+    .feature-tab[aria-selected="true"] {
+      background: #E8EEE3;
+      border-color: #A7BAA2;
+    }
+
+    .feature-tab small {
+      display: block;
+      margin-bottom: 14px;
+      color: var(--muted);
+    }
+
+    .feature-tab strong {
+      font-size: 15px;
+      font-weight: 550;
+    }
+
+    .feature-panel {
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      min-height: 480px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+    }
+
+    .panel-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: clamp(25px, 5vw, 65px);
+    }
+
+    .panel-copy h3 {
+      margin: 15px 0;
+      font-family: var(--serif);
+      font-size: clamp(36px, 5vw, 58px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -.06em;
+    }
+
+    .panel-copy p {
+      color: var(--muted);
+      line-height: 1.7;
+      font-size: 15px;
+    }
+
+    .panel-copy ul {
+      padding: 0;
+      margin: 25px 0 0;
+      list-style: none;
+    }
+
+    .panel-copy li {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .panel-copy li::before {
+      content: "↗";
+      margin-right: 10px;
+      color: #668565;
+    }
+
+    .visual {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 380px;
+      padding: 28px;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 45%,
+          #DDE8D5, #B9CBB0);
+    }
+
+    .orbit {
+      position: absolute;
+      width: 65%;
+      aspect-ratio: 1;
+      border: 1px solid rgba(255,255,255,.45);
+      border-radius: 50%;
+    }
+
+    .orbit:nth-child(2) {
+      width: 85%;
+    }
+
+    .orbit:nth-child(3) {
+      width: 105%;
+    }
+
+    .mock-window {
+      position: relative;
+      z-index: 2;
+      width: min(100%, 365px);
+      padding: 22px;
+      background: rgba(255,255,255,.82);
+      backdrop-filter: blur(18px);
+      border: 1px solid white;
+      border-radius: 20px;
+      box-shadow: 0 25px 65px rgba(35,50,35,.16);
+      transform: rotate(-3deg);
+      transition: transform .5s;
+    }
+
+    .mock-window:hover {
+      transform: rotate(0deg) scale(1.03);
+    }
+
+    .mock-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 15px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+
+    .mock-dot {
+      width: 8px;
+      height: 8px;
+      background: #8AA98A;
+      border-radius: 50%;
+    }
+
+    .mock-message {
+      margin-top: 22px;
+      padding: 15px;
+      border-radius: 12px;
+      background: rgba(245,241,232,.8);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .mock-response {
+      margin-top: 15px;
+      padding: 15px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .mock-input {
+      margin-top: 15px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .visual-label {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      font-size: 10px;
+      color: #465445;
+    }
+
+    .principles {
+      width: min(1100px, 92%);
+      margin: 0 auto 100px;
+    }
+
+    .principle-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 25px;
+    }
+
+    .principle {
+      padding: 30px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+    }
+
+    .principle-number {
+      color: #668565;
+      font-size: 12px;
+    }
+
+    .principle h3 {
+      margin: 28px 0 10px;
+      font-size: 20px;
+      letter-spacing: -.6px;
+    }
+
+    .principle p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .closing {
+      text-align: center;
+      padding: 90px 24px;
+      background: #E6EBDD;
+    }
+
+    .closing h2 {
+      font-family: var(--serif);
+      font-size: clamp(44px, 8vw, 90px);
+      font-weight: 400;
+      letter-spacing: -.07em;
+    }
+
+    .closing a {
+      display: inline-block;
+      margin-top: 25px;
+      padding: 14px 24px;
+      border-radius: 40px;
+      background: var(--ink);
+      color: white;
+      font-size: 14px;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 30px 5%;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    :focus-visible {
+      outline: 2px solid #648963;
+      outline-offset: 4px;
+    }
+
+    @media (max-width: 700px) {
+      .nav {
+        width: 94%;
+        gap: 12px;
+      }
+
+      .nav-links {
+        gap: 12px;
+        font-size: 11px;
+      }
+
+      .nav-links a:nth-child(2),
+      .nav-links a:nth-child(3) {
+        display: none;
+      }
+
+      .nav-cta {
+        padding: 9px 12px;
+      }
+
+      .hero {
+        min-height: 65vh;
+      }
+
+      .section-heading {
+        align-items: start;
+        flex-direction: column;
+      }
+
+      .feature-tabs {
+        grid-template-columns: 1fr;
+      }
+
+      .feature-tab {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        padding: 16px;
+      }
+
+      .feature-tab small {
+        margin: 0;
+      }
+
+      .feature-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .visual {
+        min-height: 350px;
+      }
+
+      .principle-grid {
+        grid-template-columns: 1fr;
+      }
+
+      footer {
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="nav">
+    <a class="brand" href="./">
+      Welvox<span>Dive</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="./">Home</a>
+      <a href="features.html" aria-current="page">
+        Features
+      </a>
+      <a href="safety.html">Safety</a>
+      <a href="docs.html">Docs</a>
+    </nav>
+
+    <a class="nav-cta" href="download.html">
+      Get started
+    </a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="eyebrow">
+        Designed for deeper thinking
+      </span>
+
+      <h1>
+        Think beyond<br>
+        the <em>obvious.</em>
+      </h1>
+
+      <p>
+        Explore the ideas behind WelvoxDive — an AI
+        desktop companion designed to make the space
+        between a thought and its next step feel smaller.
+      </p>
+    </section>
+
+    <section class="explorer">
+      <div class="section-heading">
+        <h2>Explore the experience.</h2>
+        <p>
+          Select a concept to see how the experience
+          is intended to feel.
+        </p>
+      </div>
+
+      <div class="feature-tabs" aria-label="Feature concepts">
+        <button class="feature-tab"
+          type="button"
+          aria-pressed="true"
+          data-feature="conversation">
+          <small>01</small>
+          <strong>Natural conversation</strong>
+        </button>
+
+        <button class="feature-tab"
+          type="button"
+          aria-pressed="false"
+          data-feature="focus">
+          <small>02</small>
+          <strong>Less interruption</strong>
+        </button>
+
+        <button class="feature-tab"
+          type="button"
+          aria-pressed="false"
+          data-feature="local">
+          <small>03</small>
+          <strong>Local-first direction</strong>
+        </button>
+      </div>
+
+      <div class="feature-panel" aria-live="polite">
+        <div class="panel-copy">
+          <span class="eyebrow" id="panelLabel">
+            Conversation
+          </span>
+
+          <h3 id="panelTitle">
+            Start with a thought.
+          </h3>
+
+          <p id="panelDescription">
+            Ask a question, explore an idea, or find
+            a clearer way forward through a focused
+            conversational interface.
+          </p>
+
+          <ul id="panelList">
+            <li>Ask questions in your own words</li>
+            <li>Explore ideas step by step</li>
+            <li>Keep the interface simple</li>
+          </ul>
+        </div>
+
+        <div class="visual">
+          <div class="orbit"></div>
+          <div class="orbit"></div>
+          <div class="orbit"></div>
+
+          <div class="mock-window">
+            <div class="mock-top">
+              <strong>WelvoxDive</strong>
+              <span class="mock-dot"></span>
+            </div>
+
+            <div class="mock-message" id="mockMessage">
+              Help me turn this rough thought into
+              something useful.
+            </div>
+
+            <div class="mock-response" id="mockResponse">
+              Let's begin with the outcome you want,
+              then break it into smaller steps.
+            </div>
+
+            <div class="mock-input" id="mockInput">
+              Ask something...
+            </div>
+          </div>
+
+          <span class="visual-label">
+            ILLUSTRATIVE INTERFACE
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="principles">
+      <div class="section-heading">
+        <h2>Less noise. More possibility.</h2>
+        <p>
+          Three principles guiding the product's
+          direction.
+        </p>
+      </div>
+
+      <div class="principle-grid">
+        <article class="principle">
+          <span class="principle-number">01 / INTENTION</span>
+          <h3>Start with people.</h3>
+          <p>
+            Technology should support the way people
+            think, rather than demand their attention.
+          </p>
+        </article>
+
+        <article class="principle">
+          <span class="principle-number">02 / CLARITY</span>
+          <h3>Make complexity smaller.</h3>
+          <p>
+            Present information clearly and leave room
+            for the next meaningful action.
+          </p>
+        </article>
+
+        <article class="principle">
+          <span class="principle-number">03 / CONTROL</span>
+          <h3>Keep choice visible.</h3>
+          <p>
+            Local-first design and transparent controls
+            are goals, not guarantees of complete privacy.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="closing">
+      <h2>Curiosity looks good on you.</h2>
+      <a href="download.html">Explore WelvoxDive ↗</a>
+    </section>
+  </main>
+
+  <footer>
+    <span>© <span id="year">2026</span> WelvoxDive</span>
+    <span>Created by Piyush Joshi.</span>
+  </footer>
+
+  <script>
+    (() => {
+      const concepts = {
+        conversation: {
+          label: "Conversation",
+          title: "Start with a thought.",
+          description: "Ask a question, explore an idea, or find a clearer way forward through a focused conversational interface.",
+          points: [
+            "Ask questions in your own words",
+            "Explore ideas step by step",
+            "Keep the interface simple"
+          ],
+          message: "Help me turn this rough thought into something useful.",
+          response: "Let's begin with the outcome you want, then break it into smaller steps.",
+          input: "Ask something..."
+        },
+
+        focus: {
+          label: "Focus",
+          title: "Stay in the moment.",
+          description: "A compact companion is intended to make it easier to move between your work and an AI conversation.",
+          points: [
+            "Compact desktop experience",
+            "Clear conversational hierarchy",
+            "Designed around fewer distractions"
+          ],
+          message: "Summarize the next steps for my project.",
+          response: "First, identify the priority. Then choose one achievable action and review the result.",
+          input: "Continue thinking..."
+        },
+
+        local: {
+          label: "Local-first direction",
+          title: "Closer to your machine.",
+          description: "WelvoxDive explores local AI through Ollama, aiming to give users more control over where supported model processing happens.",
+          points: [
+            "Local model integration direction",
+            "Model availability depends on setup",
+            "No blanket privacy guarantee"
+          ],
+          message: "Can this work with a local model?",
+          response: "Local inference depends on the installed model, runtime configuration, and your device capabilities.",
+          input: "Explore local AI..."
+        }
+      };
+
+      const fields = {
+        panelLabel: "label",
+        panelTitle: "title",
+        panelDescription: "description",
+        mockMessage: "message",
+        mockResponse: "response",
+        mockInput: "input"
+      };
+
+      const buttons = document.querySelectorAll(
+        "[data-feature]"
+      );
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+          const concept = concepts[button.dataset.feature];
+
+          if (!concept) return;
+
+          buttons.forEach((item) => {
+            item.setAttribute(
+              "aria-pressed",
+              String(item === button)
+            );
+          });
+
+          Object.entries(fields).forEach(([id, key]) => {
+            const element = document.getElementById(id);
+
+            if (element) {
+              element.textContent = concept[key];
+            }
+          });
+
+          const list = document.getElementById("panelList");
+
+          if (list) {
+            list.replaceChildren();
+
+            concept.points.forEach((point) => {
+              const item = document.createElement("li");
+              item.textContent = point;
+              list.appendChild(item);
+            });
+          }
+        });
+      });
+
+      document.getElementById("year").textContent =
+        new Date().getFullYear();
+    })();
+  </script>
+
+</body>
+</html>
