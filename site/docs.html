@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F5F1E8">
+  <meta name="description"
+        content="Explore WelvoxDive documentation and product guidance.">
+
+  <title>Documentation — WelvoxDive</title>
+
+  <style>
+    :root {
+      --bg: #F5F1E8;
+      --ink: #242424;
+      --muted: #6D6C64;
+      --green: #9BBE9A;
+      --soft: #E4EBDD;
+      --white: #FCFAF5;
+      --line: rgba(36,36,36,.13);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    .nav {
+      position: fixed;
+      z-index: 10;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92%, 850px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      background: rgba(252,250,245,.88);
+      border: 1px solid rgba(255,255,255,.8);
+      border-radius: 40px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 10px 40px rgba(0,0,0,.06);
+    }
+
+    .logo {
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -.8px;
+      white-space: nowrap;
+    }
+
+    .logo span {
+      color: #648963;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      font-size: 13px;
+    }
+
+    .nav-links a {
+      opacity: .65;
+    }
+
+    .nav-links a:hover,
+    .nav-links a[aria-current="page"] {
+      opacity: 1;
+    }
+
+    .nav-button {
+      padding: 10px 15px;
+      border-radius: 30px;
+      background: var(--ink);
+      color: white;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .hero {
+      min-height: 65vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 145px 24px 75px;
+      text-align: center;
+    }
+
+    .eyebrow {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 1.8px;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      margin-top: 25px;
+      font-family: Georgia, serif;
+      font-size: clamp(54px, 8vw, 105px);
+      font-weight: 400;
+      line-height: .95;
+      letter-spacing: -.075em;
+    }
+
+    h1 em {
+      color: #688667;
+      font-weight: 400;
+    }
+
+    .hero p {
+      max-width: 490px;
+      margin-top: 26px;
+      color: var(--muted);
+      line-height: 1.75;
+    }
+
+    .search-wrap {
+      position: relative;
+      width: min(100%, 520px);
+      margin-top: 30px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      top: 50%;
+      left: 18px;
+      width: 20px;
+      height: 20px;
+      transform: translateY(-50%);
+      fill: none;
+      stroke: var(--muted);
+      stroke-width: 1.6;
+      stroke-linecap: round;
+    }
+
+    #docSearch {
+      width: 100%;
+      padding: 17px 18px 17px 52px;
+      border: 1px solid var(--line);
+      border-radius: 40px;
+      background: var(--white);
+      color: var(--ink);
+      outline: none;
+    }
+
+    #docSearch:focus {
+      border-color: #648963;
+      box-shadow: 0 0 0 3px #9BBE9A55;
+    }
+
+    .documentation {
+      display: grid;
+      grid-template-columns: 235px minmax(0, 1fr);
+      gap: 45px;
+      width: min(1100px, 92%);
+      margin: 0 auto 120px;
+      align-items: start;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 100px;
+      padding: 15px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255,255,255,.2);
+    }
+
+    .sidebar-label {
+      padding: 10px 12px;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+    }
+
+    .topic-button {
+      display: block;
+      width: 100%;
+      padding: 13px 12px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .topic-button:hover,
+    .topic-button[aria-pressed="true"] {
+      background: var(--soft);
+      color: var(--ink);
+    }
+
+    .article {
+      min-width: 0;
+    }
+
+    .article-top {
+      padding-bottom: 25px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .article-top h2 {
+      margin-top: 10px;
+      font-family: Georgia, serif;
+      font-size: clamp(40px, 6vw, 70px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -.065em;
+    }
+
+    .article-top p {
+      max-width: 600px;
+      margin-top: 18px;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: 15px;
+    }
+
+    .doc-section {
+      padding: 32px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .doc-section h3 {
+      font-size: 23px;
+      letter-spacing: -.6px;
+    }
+
+    .doc-section p {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.8;
+    }
+
+    .doc-section ul {
+      padding-left: 20px;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.9;
+    }
+
+    .doc-section a {
+      color: #526E52;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    .notice {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 14px;
+      background: var(--soft);
+      color: #526052;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .empty-state {
+      padding: 50px 20px;
+      text-align: center;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 20px;
+    }
+
+    .empty-state[hidden] {
+      display: none;
+    }
+
+    .closing {
+      padding: 90px 24px;
+      background: var(--soft);
+      text-align: center;
+    }
+
+    .closing h2 {
+      font-family: Georgia, serif;
+      font-size: clamp(45px, 8vw, 90px);
+      font-weight: 400;
+      letter-spacing: -.07em;
+    }
+
+    .closing a {
+      display: inline-block;
+      margin-top: 25px;
+      padding: 15px 24px;
+      border-radius: 40px;
+      background: var(--ink);
+      color: white;
+      font-size: 14px;
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      padding: 30px 5%;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    :focus-visible {
+      outline: 2px solid #648963;
+      outline-offset: 4px;
+    }
+
+    @media (max-width: 750px) {
+      .nav {
+        width: 94%;
+        gap: 12px;
+      }
+
+      .nav-links {
+        gap: 12px;
+        font-size: 11px;
+      }
+
+      .nav-links a:nth-child(2),
+      .nav-links a:nth-child(3) {
+        display: none;
+      }
+
+      .nav-button {
+        padding: 9px 12px;
+      }
+
+      .documentation {
+        grid-template-columns: 1fr;
+        gap: 25px;
+      }
+
+      .sidebar {
+        position: static;
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 8px;
+        scrollbar-width: thin;
+      }
+
+      .sidebar-label {
+        display: none;
+      }
+
+      .topic-button {
+        width: auto;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+
+      footer {
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="nav">
+    <a class="logo" href="./">
+      Welvox<span>Dive</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="./">Home</a>
+      <a href="features.html">Features</a>
+      <a href="safety.html">Safety</a>
+      <a href="docs.html" aria-current="page">
+        Docs
+      </a>
+    </nav>
+
+    <a class="nav-button" href="download.html">
+      Get started
+    </a>
+  </header>
+
+  <main>
+
+    <section class="hero">
+
+      <span class="eyebrow">
+        Knowledge, without the noise
+      </span>
+
+      <h1>
+        Understand<br>
+        <em>what's possible.</em>
+      </h1>
+
+      <p>
+        A simple place to explore WelvoxDive,
+        understand its direction, and find the
+        information you need.
+      </p>
+
+      <div class="search-wrap">
+
+        <svg viewBox="0 0 24 24"
+             aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/>
+          <path d="M16 16L22 22"/>
+        </svg>
+
+        <input id="docSearch"
+               type="search"
+               placeholder="Search documentation..."
+               aria-label="Search documentation">
+
+      </div>
+
+    </section>
+
+    <section class="documentation">
+
+      <nav class="sidebar"
+           aria-label="Documentation topics">
+
+        <span class="sidebar-label">
+          Explore
+        </span>
+
+        <button class="topic-button"
+                data-topic="overview"
+                aria-pressed="true">
+          Overview
+        </button>
+
+        <button class="topic-button"
+                data-topic="start"
+                aria-pressed="false">
+          Getting started
+        </button>
+
+        <button class="topic-button"
+                data-topic="local"
+                aria-pressed="false">
+          Local AI
+        </button>
+
+        <button class="topic-button"
+                data-topic="privacy"
+                aria-pressed="false">
+          Privacy & safety
+        </button>
+
+        <button class="topic-button"
+                data-topic="troubleshooting"
+                aria-pressed="false">
+          Troubleshooting
+        </button>
+
+        <button class="topic-button"
+                data-topic="development"
+                aria-pressed="false">
+          Development
+        </button>
+
+      </nav>
+
+      <div class="article" id="article"
+           aria-live="polite">
+
+        <div class="article-top">
+          <span class="eyebrow">
+            Introduction
+          </span>
+
+          <h2>Meet WelvoxDive.</h2>
+
+          <p>
+            WelvoxDive explores a more focused
+            relationship between people, their
+            computers, and artificial intelligence.
+          </p>
+        </div>
+
+        <section class="doc-section">
+          <h3>What is WelvoxDive?</h3>
+
+          <p>
+            WelvoxDive is an AI desktop companion
+            project exploring conversational
+            assistance, compact interfaces, and
+            local model integration.
+          </p>
+        </section>
+
+        <section class="doc-section">
+          <h3>Where to begin</h3>
+
+          <p>
+            Explore the product direction on the
+            features page, or check official
+            releases for available desktop assets.
+          </p>
+
+          <ul>
+            <li>
+              <a href="features.html">
+                Explore features
+              </a>
+            </li>
+
+            <li>
+              <a href="download.html">
+                View download options
+              </a>
+            </li>
+
+            <li>
+              <a href="safety.html">
+                Understand safety principles
+              </a>
+            </li>
+          </ul>
+        </section>
+
+      </div>
+
+      <div class="empty-state"
+           id="emptyState"
+           hidden>
+        No matching documentation found.
+        Try another search term.
+      </div>
+
+    </section>
+
+    <section class="closing">
+
+      <h2>Keep exploring.</h2>
+
+      <a href="https://github.com/piyush2707/welvoxdive">
+        Explore the repository ↗
+      </a>
+
+    </section>
+
+  </main>
+
+  <footer>
+
+    <span>
+      © <span id="year">2026</span> WelvoxDive
+    </span>
+
+    <span>
+      Created by Piyush Joshi.
+    </span>
+
+  </footer>
+
+  <script>
+    (() => {
+      const repository =
+        "https://github.com/piyush2707/welvoxdive";
+
+      const releases = repository + "/releases";
+
+      const topics = {
+        overview: {
+          label: "Introduction",
+          title: "Meet WelvoxDive.",
+          intro: "WelvoxDive explores a more focused relationship between people, their computers, and artificial intelligence.",
+          sections: [
+            {
+              title: "What is WelvoxDive?",
+              text: "WelvoxDive is an AI desktop companion project exploring conversational assistance, compact interfaces, and local model integration."
+            },
+            {
+              title: "Where to begin",
+              text: "Explore the product direction on the features page, or check official releases for available desktop assets.",
+              links: [
+                ["Explore features", "features.html"],
+                ["View downloads", "download.html"],
+                ["Understand safety", "safety.html"]
+              ]
+            }
+          ]
+        },
+
+        start: {
+          label: "Quick start",
+          title: "Take the first step.",
+          intro: "Start by checking which versions and installation assets are officially available.",
+          sections: [
+            {
+              title: "1. Check releases",
+              text: "Open the official GitHub Releases page and inspect the available assets for your operating system.",
+              links: [
+                ["Official releases", releases]
+              ]
+            },
+            {
+              title: "2. Confirm compatibility",
+              text: "Check platform requirements and installation notes before downloading or running any package."
+            },
+            {
+              title: "3. Configure supported models",
+              text: "If your installed version supports local AI, follow its verified configuration instructions.",
+              notice: "A desktop installer or specific model integration should not be assumed available unless verified."
+            }
+          ]
+        },
+
+        local: {
+          label: "AI processing",
+          title: "Explore local intelligence.",
+          intro: "Local AI describes model inference that can run on your own machine rather than relying entirely on remote servers.",
+          sections: [
+            {
+              title: "The role of Ollama",
+              text: "Ollama is a local model runtime. WelvoxDive's local AI direction involves exploring integration with supported local models."
+            },
+            {
+              title: "What determines performance?",
+              points: [
+                "Available system memory",
+                "Model size and architecture",
+                "Processor and graphics capabilities",
+                "Runtime and application configuration"
+              ]
+            },
+            {
+              title: "Understand the boundary",
+              text: "Local model inference does not automatically mean the entire application is offline.",
+              links: [
+                ["Read safety principles", "safety.html"]
+              ]
+            }
+          ]
+        },
+
+        privacy: {
+          label: "User control",
+          title: "Know the boundaries.",
+          intro: "Understand the distinction between product design intentions and verified application behavior.",
+          sections: [
+            {
+              title: "Processing choices",
+              text: "Local and external AI services can handle information differently. Always verify the selected configuration."
+            },
+            {
+              title: "Sensitive information",
+              text: "Avoid sharing passwords, private keys, financial credentials, or confidential information without verifying how data is handled."
+            },
+            {
+              title: "Read the safety page",
+              links: [
+                ["Privacy and safety", "safety.html"]
+              ]
+            }
+          ]
+        },
+
+        troubleshooting: {
+          label: "Support",
+          title: "Find your next step.",
+          intro: "Use these general checks to narrow down common setup problems.",
+          sections: [
+            {
+              title: "No compatible installer",
+              text: "Check the official release assets and platform information. Do not assume every operating system has a published package."
+            },
+            {
+              title: "Local model unavailable",
+              text: "If local inference is supported, verify the runtime is installed, the model is available, and the application configuration matches the runtime."
+            },
+            {
+              title: "Report a problem",
+              text: "Use GitHub Issues to describe reproducible problems. Avoid posting sensitive information or private credentials.",
+              links: [
+                ["Open GitHub Issues",
+                 repository + "/issues"]
+              ]
+            }
+          ]
+        },
+
+        development: {
+          label: "Open development",
+          title: "Look under the hood.",
+          intro: "Follow WelvoxDive's development through its public GitHub repository.",
+          sections: [
+            {
+              title: "Source code",
+              text: "Inspect the available files, project structure, and changes directly on GitHub.",
+              links: [
+                ["Open repository", repository]
+              ]
+            },
+            {
+              title: "Releases and changes",
+              text: "Published releases and their associated notes are available through the repository's Releases section.",
+              links: [
+                ["View releases", releases]
+              ]
+            },
+            {
+              title: "Contributing",
+              text: "Review the repository's current contribution instructions before submitting changes."
+            }
+          ]
+        }
+      };
+
+      const article =
+        document.getElementById("article");
+
+      const empty =
+        document.getElementById("emptyState");
+
+      const search =
+        document.getElementById("docSearch");
+
+      const buttons = Array.from(
+        document.querySelectorAll("[data-topic]")
+      );
+
+      let currentTopic = "overview";
+
+      function element(tag, text) {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        return node;
+      }
+
+      function render(topic) {
+        const data = topics[topic];
+
+        if (!data) return;
+
+        currentTopic = topic;
+        article.replaceChildren();
+
+        const top = element("div", "");
+        top.className = "article-top";
+
+        const label = element("span", data.label);
+        label.className = "eyebrow";
+
+        top.append(
+          label,
+          element("h2", data.title),
+          element("p", data.intro)
+        );
+
+        article.appendChild(top);
+
+        data.sections.forEach((section) => {
+          const block = element("section", "");
+          block.className = "doc-section";
+
+          block.appendChild(
+            element("h3", section.title)
+          );
+
+          if (section.text) {
+            block.appendChild(
+              element("p", section.text)
+            );
+          }
+
+          if (section.points) {
+            const list = element("ul", "");
+
+            section.points.forEach((point) => {
+              list.appendChild(element("li", point));
+            });
+
+            block.appendChild(list);
+          }
+
+          if (section.links) {
+            const list = element("ul", "");
+
+            section.links.forEach(([title, url]) => {
+              const item = element("li", "");
+              const link = element("a", title);
+              link.href = url;
+              item.appendChild(link);
+              list.appendChild(item);
+            });
+
+            block.appendChild(list);
+          }
+
+          if (section.notice) {
+            const notice = element(
+              "div",
+              section.notice
+            );
+
+            notice.className = "notice";
+            block.appendChild(notice);
+          }
+
+          article.appendChild(block);
+        });
+
+        buttons.forEach((button) => {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.topic === topic)
+          );
+        });
+      }
+
+      function searchTopics() {
+        const query = search.value
+          .trim()
+          .toLowerCase();
+
+        if (!query) {
+          empty.hidden = true;
+          article.hidden = false;
+          render(currentTopic);
+          return;
+        }
+
+        const match = Object.keys(topics).find((key) => {
+          return JSON.stringify(topics[key])
+            .toLowerCase()
+            .includes(query);
+        });
+
+        if (!match) {
+          article.hidden = true;
+          empty.hidden = false;
+          return;
+        }
+
+        article.hidden = false;
+        empty.hidden = true;
+        render(match);
+      }
+
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => {
+          search.value = "";
+          empty.hidden = true;
+          article.hidden = false;
+          render(button.dataset.topic);
+        });
+      });
+
+      search.addEventListener("input", searchTopics);
+
+      document.getElementById("year").textContent =
+        new Date().getFullYear();
+    })();
+  </script>
+
+</body>
+</html>
