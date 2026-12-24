@@ -1,254 +1,708 @@
-
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
   <meta name="theme-color" content="#F5F1E8">
-  <meta name="description" content="Work with your computer, naturally. Meet WelvoxDive, your intelligent desktop companion.">
+
+  <meta
+    name="description"
+    content="Work with your computer, naturally. Meet WelvoxDive, your intelligent desktop companion."
+  >
 
   <title>WelvoxDive — Work Naturally</title>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap" rel="stylesheet">
+  <link
+    rel="preconnect"
+    href="https://fonts.googleapis.com"
+  >
+
+  <link
+    rel="preconnect"
+    href="https://fonts.gstatic.com"
+    crossorigin
+  >
+
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap"
+    rel="stylesheet"
+  >
 
   <link rel="stylesheet" href="styles.css">
+
+  <style>
+    .mobile-nav {
+      display: none;
+    }
+
+    .release-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 18px;
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
+    .release-note a {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    @media (max-width: 768px) {
+      .mobile-nav.is-open {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 24px;
+        margin: 10px 20px;
+        background: #FFFCF5;
+        border: 1px solid #DDD8CD;
+        border-radius: 20px;
+      }
+
+      .mobile-nav a {
+        color: #242424;
+        text-decoration: none;
+        font-weight: 600;
+      }
+
+      .mobile-nav a.active {
+        color: #6D916B;
+      }
+    }
+
+    @media (min-width: 769px) {
+      .mobile-nav,
+      .mobile-nav.is-open {
+        display: none !important;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+
 </head>
 
 <body>
 
-  <div class="loader" id="loader" aria-label="Loading WelvoxDive">
+  <!-- Loading screen -->
+
+  <div
+    class="loader"
+    id="loader"
+    aria-label="Loading WelvoxDive"
+  >
+
     <span>WelvoxDive</span>
+
   </div>
 
-  <header class="site-header">
-    <a class="wordmark" href="index.html">WelvoxDive</a>
 
-    <nav class="desktop-nav" aria-label="Main navigation">
-      <a class="active" href="index.html">Home</a>
-      <a href="features.html">Features</a>
-      <a href="safety.html">Safety</a>
-      <a href="download.html">Download</a>
-      <a href="docs.html">Docs</a>
+  <!-- Navigation -->
+
+  <header class="site-header">
+
+    <a class="wordmark" href="index.html">
+      WelvoxDive
+    </a>
+
+    <nav
+      class="desktop-nav"
+      aria-label="Main navigation"
+    >
+
+      <a class="active" href="index.html">
+        Home
+      </a>
+
+      <a href="features.html">
+        Features
+      </a>
+
+      <a href="safety.html">
+        Safety
+      </a>
+
+      <a href="download.html">
+        Download
+      </a>
+
+      <a href="docs.html">
+        Docs
+      </a>
+
     </nav>
 
     <a class="nav-action" href="download.html">
+
       Get Started <span>↗</span>
+
     </a>
 
-    <button class="menu-toggle" id="menuToggle"
-      aria-label="Open navigation" aria-expanded="false">
+    <button
+      class="menu-toggle"
+      id="menuToggle"
+      type="button"
+      aria-label="Open navigation"
+      aria-expanded="false"
+      aria-controls="mobileNav"
+    >
+
       <span></span>
       <span></span>
+
     </button>
+
   </header>
+
+
+  <!-- Mobile navigation -->
+
+  <nav
+    class="mobile-nav"
+    id="mobileNav"
+    aria-label="Mobile navigation"
+  >
+
+    <a
+      class="active"
+      href="index.html"
+      aria-current="page"
+    >
+      Home
+    </a>
+
+    <a href="features.html">
+      Features
+    </a>
+
+    <a href="safety.html">
+      Safety
+    </a>
+
+    <a href="download.html">
+      Download
+    </a>
+
+    <a href="docs.html">
+      Docs
+    </a>
+
+  </nav>
+
 
   <main>
 
+    <!-- Hero -->
+
     <section class="hero">
 
-      <div class="hero-decoration hero-decoration-one"></div>
-      <div class="hero-decoration hero-decoration-two"></div>
+      <div class="hero-decoration hero-decoration-one">
+      </div>
+
+      <div class="hero-decoration hero-decoration-two">
+      </div>
 
       <div class="hero-content">
+
         <div class="eyebrow">
+
           <span class="status-dot"></span>
+
           YOUR DESKTOP. REIMAGINED.
+
         </div>
 
         <h1>
+
           Work with your<br>
+
           computer, <em>naturally.</em>
+
         </h1>
 
         <p class="hero-description">
-          An intelligent desktop companion that brings AI,
-          automation, and control together — helping you
-          do more on your computer, your way.
+
+          An intelligent desktop companion that
+          brings AI, automation, and control together
+          — helping you do more on your computer,
+          your way.
+
         </p>
 
         <div class="hero-actions">
-          <a class="button button-primary" href="download.html">
-            Activate WelvoxDive <span>↗</span>
+
+          <a
+            class="button button-primary"
+            href="download.html"
+          >
+
+            Download WelvoxDive <span>↗</span>
+
           </a>
 
-          <a class="button button-secondary" href="#demo">
-            Watch the Demo <span>↓</span>
+          <a
+            class="button button-secondary"
+            href="#demo"
+          >
+
+            Explore the Preview <span>↓</span>
+
           </a>
+
         </div>
 
         <div class="hero-note">
+
           <span class="note-line"></span>
+
           A new way to work begins here.
+
         </div>
+
+        <div class="release-note">
+
+          <span>V0.1.0 · First desktop release</span>
+
+          <a
+            href="https://github.com/piyush2707/welvoxdive/releases/tag/v0.0.1"
+          >
+            Release notes ↗
+          </a>
+
+        </div>
+
       </div>
+
+
+      <!-- Desktop product showcase -->
 
       <div class="hero-showcase" id="demo">
 
         <div class="showcase-glow"></div>
 
         <div class="showcase-label">
+
           <span class="status-dot"></span>
+
           THE WELVOXDIVE EXPERIENCE
+
         </div>
 
         <div class="desktop-scene">
 
           <div class="desktop-topbar">
-            <span class="desktop-brand">WelvoxDive</span>
-            <span class="desktop-caption">PERSONAL AI COMPANION</span>
+
+            <span class="desktop-brand">
+              WelvoxDive
+            </span>
+
+            <span class="desktop-caption">
+              PERSONAL AI COMPANION
+            </span>
+
             <span class="desktop-indicator"></span>
+
           </div>
+
 
           <div class="workspace">
 
             <aside class="workspace-sidebar">
-              <div class="sidebar-heading">WORKSPACE</div>
+
+              <div class="sidebar-heading">
+                WORKSPACE
+              </div>
+
               <div class="sidebar-item selected">
+
                 <span>◈</span> Overview
+
               </div>
+
               <div class="sidebar-item">
+
                 <span>⌘</span> Tasks
+
               </div>
+
               <div class="sidebar-item">
+
                 <span>◷</span> Activity
+
               </div>
+
               <div class="sidebar-item">
+
                 <span>⚙</span> Settings
+
               </div>
 
               <div class="sidebar-bottom">
+
                 <span class="online-dot"></span>
+
                 Companion interface
+
               </div>
+
             </aside>
 
+
             <div class="workspace-main">
+
               <div class="workspace-heading">
+
                 <div>
-                  <span class="small-label">YOUR WORKSPACE</span>
+
+                  <span class="small-label">
+                    YOUR WORKSPACE
+                  </span>
+
                   <h2>Good to have you here.</h2>
+
                 </div>
+
                 <div class="avatar">W</div>
+
               </div>
 
+
               <div class="workspace-card">
-                <span class="small-label">YOUR COMPANION</span>
-                <h3>What would you like to accomplish?</h3>
+
+                <span class="small-label">
+                  YOUR COMPANION
+                </span>
+
+                <h3>
+                  What would you like to accomplish?
+                </h3>
+
                 <p>
+
                   Give your computer a direction.
+
                   WelvoxDive helps you take it further.
+
                 </p>
 
                 <div class="fake-input">
-                  <span>Tell WelvoxDive what you need...</span>
+
+                  <span>
+                    Tell WelvoxDive what you need...
+                  </span>
+
                   <span class="send-icon">↗</span>
+
                 </div>
+
               </div>
+
 
               <div class="workspace-bottom">
+
                 <div class="mini-card">
+
                   <span class="mini-icon">✳</span>
+
                   <strong>Intelligence</strong>
+
                   <small>AI assistance</small>
+
                 </div>
 
                 <div class="mini-card">
+
                   <span class="mini-icon">⌘</span>
+
                   <strong>Automation</strong>
+
                   <small>Task execution</small>
+
                 </div>
 
                 <div class="mini-card">
+
                   <span class="mini-icon">◈</span>
+
                   <strong>Your control</strong>
+
                   <small>Permission-based</small>
+
                 </div>
+
               </div>
+
             </div>
 
           </div>
 
+
+          <!-- Floating assistant -->
+
           <div class="floating-assistant">
+
             <div class="assistant-top">
+
               <div class="assistant-avatar">W</div>
+
               <div>
+
                 <strong>WelvoxDive</strong>
-                <small>Your desktop companion</small>
+
+                <small>
+                  Your desktop companion
+                </small>
+
               </div>
+
               <span class="assistant-status"></span>
+
             </div>
 
             <div class="assistant-message">
+
               Hello. What shall we work on today?
+
             </div>
 
             <div class="assistant-input">
+
               <span>Ask anything...</span>
+
               <span>↗</span>
+
             </div>
+
           </div>
 
         </div>
 
+
         <div class="showcase-caption">
+
           <span>INTELLIGENCE</span>
+
           <span class="caption-divider"></span>
+
           <span>AUTOMATION</span>
+
           <span class="caption-divider"></span>
+
           <span>CONTROL</span>
+
         </div>
 
         <p class="demo-disclaimer">
-          Illustrative website preview — not a live desktop connection.
+
+          Illustrative website preview — not a live
+          desktop connection.
+
         </p>
 
       </div>
 
+
       <div class="scroll-indicator">
+
         <span>SCROLL TO EXPLORE</span>
+
         <span class="scroll-arrow">↓</span>
+
       </div>
 
     </section>
 
+
+    <!-- Introduction -->
+
     <section class="intro-section">
-      <span class="section-kicker">A DIFFERENT KIND OF COMPANION</span>
+
+      <span class="section-kicker">
+
+        A DIFFERENT KIND OF COMPANION
+
+      </span>
 
       <h2>
+
         Your computer can do more.<br>
+
         <em>So can you.</em>
+
       </h2>
 
       <p>
-        WelvoxDive brings intelligence, automation, and
-        thoughtful control into one desktop experience.
+
+        WelvoxDive brings intelligence, automation,
+        and thoughtful control into one desktop
+        experience.
+
         Less friction. More possibilities.
+
       </p>
 
       <a class="text-link" href="features.html">
+
         Discover what it can do <span>↗</span>
+
       </a>
+
     </section>
 
+
+    <!-- Closing section -->
+
     <section class="closing-section">
-      <span class="section-kicker">THE NEXT STEP STARTS HERE</span>
-      <h2>Make room for <em>more.</em></h2>
-      <a class="button button-primary" href="features.html">
-        Explore WelvoxDive <span>↗</span>
+
+      <span class="section-kicker">
+
+        THE NEXT STEP STARTS HERE
+
+      </span>
+
+      <h2>
+
+        Make room for <em>more.</em>
+
+      </h2>
+
+      <a
+        class="button button-primary"
+        href="download.html"
+      >
+
+        Get WelvoxDive <span>↗</span>
+
       </a>
+
     </section>
 
   </main>
 
+
+  <!-- Footer -->
+
   <footer class="site-footer">
-    <a class="footer-wordmark" href="index.html">WelvoxDive</a>
-    <p>Work with your computer, naturally.</p>
-    <span>Created by Piyush Joshi.</span>
+
+    <a
+      class="footer-wordmark"
+      href="index.html"
+    >
+      WelvoxDive
+    </a>
+
+    <p>
+
+      Work with your computer, naturally.
+
+    </p>
+
+    <span>
+
+      Created by Piyush Joshi.
+
+    </span>
+
   </footer>
+
+
+  <!-- Existing website script -->
 
   <script src="script.js"></script>
 
+
+  <!-- Mobile navigation fallback -->
+
+  <script>
+    (function () {
+
+      const button =
+        document.getElementById("menuToggle");
+
+      const menu =
+        document.getElementById("mobileNav");
+
+      if (!button || !menu) return;
+
+      function setMenu(open) {
+
+        menu.classList.toggle("is-open", open);
+
+        button.setAttribute(
+          "aria-expanded",
+          String(open)
+        );
+
+        button.setAttribute(
+          "aria-label",
+          open
+            ? "Close navigation"
+            : "Open navigation"
+        );
+
+      }
+
+      button.addEventListener("click", function () {
+
+        const isOpen =
+          button.getAttribute("aria-expanded")
+          === "true";
+
+        setMenu(!isOpen);
+
+      });
+
+      menu.querySelectorAll("a").forEach(function (link) {
+
+        link.addEventListener("click", function () {
+
+          setMenu(false);
+
+        });
+
+      });
+
+      document.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {
+
+          setMenu(false);
+
+        }
+
+      });
+
+      window.addEventListener("resize", function () {
+
+        if (window.innerWidth > 768) {
+
+          setMenu(false);
+
+        }
+
+      });
+
+    })();
+  </script>
+
 </body>
+
 </html>
