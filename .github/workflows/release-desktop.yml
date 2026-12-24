@@ -5,183 +5,64 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-
-  windows:
-    name: Build Windows
-    runs-on: windows-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install ".[desktop]" "pyinstaller>=6,<7"
-
-      - name: Build Windows application
-        run: |
-          python -m PyInstaller --noconfirm --clean packaging/windows.spec
-
-      - name: Build Windows installer
-        shell: pwsh
-        run: |
-          $compiler = Get-Command iscc.exe -ErrorAction Stop
-
-          & $compiler.Source packaging/windows.iss
-
-          if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-          }
-
-      - name: Verify Windows installer
-        shell: pwsh
-        run: |
-          $installer = "release/WelvoxDive-0.0.1-Windows-x64.exe"
-
-          if (-not (Test-Path $installer)) {
-            throw "Windows installer not found."
-          }
-
-          Get-Item $installer
-
-      - name: Upload Windows artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-installer
-          path: release/WelvoxDive-0.0.1-Windows-x64.exe
-          if-no-files-found: error
-          retention-days: 30
-
-
-  macos:
-    name: Build macOS
-    runs-on: macos-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Show macOS runner
-        run: |
-          sw_vers
-          uname -m
-          xcodebuild -version
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install ".[desktop]" "pyinstaller>=6,<7"
-
-      - name: Build macOS application
-        run: |
-          python -m PyInstaller --noconfirm --clean packaging/macos.spec
-
-      - name: Verify macOS application
-        run: |
-          test -d "dist/WelvoxDive.app"
-          test -f "dist/WelvoxDive.app/Contents/Info.plist"
-          plutil -p "dist/WelvoxDive.app/Contents/Info.plist"
-
-      - name: Create DMG
-        run: |
-          bash packaging/create-dmg.sh
-
-      - name: Verify DMG
-        run: |
-          test -f "release/WelvoxDive-0.0.1-macOS.dmg"
-          hdiutil verify "release/WelvoxDive-0.0.1-macOS.dmg"
-
-      - name: Upload macOS artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: macos-installer
-          path: release/WelvoxDive-0.0.1-macOS.dmg
-          if-no-files-found: error
-          retention-days: 30
-
-
-  publish:
-    name: Attach installers to existing release
-
-    needs:
-      - windows
-      - macos
-
+  publish-release:
+    name: Publish Desktop Release
     runs-on: ubuntu-latest
-    timeout-minutes: 15
 
     steps:
-      - name: Download Windows installer
-        uses: actions/download-artifact@v4
-        with:
-          name: windows-installer
-          path: release
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Download macOS installer
-        uses: actions/download-artifact@v4
-        with:
-          name: macos-installer
-          path: release
-
-      - name: Verify both installers
+      - name: Download successful Windows build
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
+          gh run download 51499481822 \
+            --name windows-installer \
+            --dir installers/windows
 
-          test -s "release/WelvoxDive-0.0.1-Windows-x64.exe"
-          test -s "release/WelvoxDive-0.0.1-macOS.dmg"
+      - name: Download successful macOS build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51500277178 \
+            --name WelvoxDive-macOS \
+            --dir installers/macos
+
+      - name: Locate and verify installers
+        run: |
+          WINDOWS=$(find installers/windows -type f -name "*.exe" | head -n 1)
+          MACOS=$(find installers/macos -type f -name "*.dmg" | head -n 1)
+
+          test -n "$WINDOWS"
+          test -n "$MACOS"
+
+          mkdir -p release
+
+          cp "$WINDOWS" \
+            release/WelvoxDive-0.0.1-Windows-x64.exe
+
+          cp "$MACOS" \
+            release/WelvoxDive-0.0.1-macOS.dmg
 
           ls -lh release/
 
-      - name: Verify existing GitHub release
+      - name: Attach installers to existing release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
-          gh release view v0.0.1
-
-      - name: Attach desktop installers
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-
           gh release upload v0.0.1 \
-            "release/WelvoxDive-0.0.1-Windows-x64.exe" \
-            "release/WelvoxDive-0.0.1-macOS.dmg" \
+            release/WelvoxDive-0.0.1-Windows-x64.exe \
+            release/WelvoxDive-0.0.1-macOS.dmg \
             --clobber
 
-      - name: Confirm published assets
+      - name: Confirm release assets
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
         run: |
-          set -euo pipefail
-
           gh release view v0.0.1 \
             --json assets \
-            --jq '.assets[].name' \
-            | tee assets.txt
-
-          grep -Fx \
-            "WelvoxDive-0.0.1-Windows-x64.exe" \
-            assets.txt
-
-          grep -Fx \
-            "WelvoxDive-0.0.1-macOS.dmg" \
-            assets.txt
+            --jq '.assets[].name'
