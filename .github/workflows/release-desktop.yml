@@ -11,11 +11,14 @@ jobs:
   windows:
     name: Build Windows
     runs-on: windows-latest
+    timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
@@ -24,36 +27,58 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[desktop]" "pyinstaller>=6,<7"
 
-      - name: Build executable
+      - name: Build Windows executable
         run: |
           python -m PyInstaller --noconfirm --clean packaging/windows.spec
 
-      - name: Build installer
+      - name: Build Windows installer
         shell: pwsh
         run: |
           $compiler = Get-Command iscc.exe -ErrorAction Stop
+
           & $compiler.Source packaging/windows.iss
 
           if ($LASTEXITCODE -ne 0) {
             exit $LASTEXITCODE
           }
 
+      - name: Verify Windows installer
+        shell: pwsh
+        run: |
+          $installer = "release/WelvoxDive-0.0.1-Windows-x64.exe"
+
+          if (-not (Test-Path $installer)) {
+            throw "Windows installer was not generated."
+          }
+
+          Get-Item $installer
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
           name: windows-installer
-          path: release/*.exe
+          path: release/WelvoxDive-0.0.1-Windows-x64.exe
           if-no-files-found: error
+          retention-days: 30
 
 
   macos:
-  name: Build macOS
-  runs-on: macos-latest
+    name: Build macOS
+    runs-on: macos-latest
+    timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
+      - name: Show macOS runner information
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
@@ -62,29 +87,47 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install ".[desktop]" "pyinstaller>=6,<7"
 
-      - name: Build application
+      - name: Build macOS application
         run: |
           python -m PyInstaller --noconfirm --clean packaging/macos.spec
 
-      - name: Build disk image
+      - name: Verify macOS application
+        run: |
+          test -d "dist/WelvoxDive.app"
+          test -f "dist/WelvoxDive.app/Contents/Info.plist"
+          plutil -p "dist/WelvoxDive.app/Contents/Info.plist"
+
+      - name: Create macOS DMG
         run: |
           bash packaging/create-dmg.sh
+
+      - name: Verify macOS installer
+        run: |
+          test -f "release/WelvoxDive-0.0.1-macOS.dmg"
+          hdiutil verify "release/WelvoxDive-0.0.1-macOS.dmg"
 
       - name: Upload macOS installer
         uses: actions/upload-artifact@v4
         with:
           name: macos-installer
-          path: release/*.dmg
+          path: release/WelvoxDive-0.0.1-macOS.dmg
           if-no-files-found: error
+          retention-days: 30
 
 
   publish:
     name: Publish WelvoxDive v0.0.1
-    needs: [windows, macos]
+
+    needs:
+      - windows
+      - macos
+
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Download Windows installer
         uses: actions/download-artifact@v4
@@ -98,13 +141,24 @@ jobs:
           name: macos-installer
           path: release
 
+      - name: Verify release assets
+        run: |
+          set -e
+
+          test -f "release/WelvoxDive-0.0.1-Windows-x64.exe"
+          test -f "release/WelvoxDive-0.0.1-macOS.dmg"
+
+          ls -lh release/
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -e
+
           gh release create v0.0.1 \
-            release/*.exe \
-            release/*.dmg \
+            release/WelvoxDive-0.0.1-Windows-x64.exe \
+            release/WelvoxDive-0.0.1-macOS.dmg \
             --title "WelvoxDive v0.0.1" \
-            --notes "First desktop preview of WelvoxDive for Windows and macOS." \
+            --notes "First desktop preview of WelvoxDive for Windows and Apple Silicon macOS. These preview installers are unsigned and have not been independently runtime-tested." \
             --prerelease
