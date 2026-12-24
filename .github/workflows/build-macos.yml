@@ -8,23 +8,30 @@ permissions:
 
 jobs:
   build-macos:
-    runs-on: macos-14
+    runs-on: macos-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Show runner information
+        run: |
+          sw_vers
+          uname -m
+          xcodebuild -version
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install application dependencies
+      - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[desktop]" "pyinstaller>=6,<7"
 
-      - name: Build WelvoxDive macOS application
+      - name: Build WelvoxDive application
         run: |
           python -m PyInstaller --noconfirm --clean packaging/macos.spec
 
@@ -32,16 +39,18 @@ jobs:
         run: |
           test -d "dist/WelvoxDive.app"
           test -f "dist/WelvoxDive.app/Contents/Info.plist"
+          plutil -p "dist/WelvoxDive.app/Contents/Info.plist"
 
-      - name: Create macOS DMG installer
+      - name: Create DMG installer
         run: |
           bash packaging/create-dmg.sh
 
-      - name: Verify downloadable installer
+      - name: Verify installer
         run: |
           test -f "release/WelvoxDive-0.0.1-macOS.dmg"
+          hdiutil verify "release/WelvoxDive-0.0.1-macOS.dmg"
 
-      - name: Upload macOS installer
+      - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: WelvoxDive-macOS
