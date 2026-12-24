@@ -1,78 +1,194 @@
 # WelvoxDive Architecture
 
-WelvoxDive is split into small modules that can be built and tested on their own. The core agent never talks to the operating system directly. Every action goes through the permission layer first.
+> A modular, permission-conscious desktop companion
+> designed to connect artificial intelligence with
+> the user's computing environment.
 
-## What exists today
+WelvoxDive explores a more natural relationship
+between people and computers.
 
-The agent core is written and tested. It's plain Python (3.10 and up) with no runtime dependencies. It isn't connected to a real computer yet, and no real AI model has been tried with it. [FEATURE_STATUS.md](FEATURE_STATUS.md) has the exact list.
+Instead of treating artificial intelligence as
+a separate website or chat window, WelvoxDive
+brings the assistant experience closer to the
+desktop itself.
 
-| File | What it does |
-|---|---|
-| `src/welvoxdive/actions.py` | The kinds of things the agent can propose, and which ones are sensitive |
-| `src/welvoxdive/permissions.py` | Decides allow, ask or deny for every action, and keeps the audit log |
-| `src/welvoxdive/tools.py` | The registry of tools, each marked with the kind of action it performs |
-| `src/welvoxdive/engine.py` | The agent loop: ask the model, check permissions, ask the user, run the tool |
-| `src/welvoxdive/providers/base.py` | The interface every AI provider follows |
-| `src/welvoxdive/providers/mock.py` | A scripted provider for tests and demos |
-| `src/welvoxdive/providers/openai_compatible.py` | A provider for services that use the OpenAI chat format, cloud or local |
+The architecture is designed around modularity,
+user control, provider independence, verification,
+and gradual expansion.
 
-## Planned modules
+---
 
-None of these are built yet.
+## Contents
 
-| Module | Job |
-|---|---|
-| Desktop app | Main window: home, live agent, history, providers, extensions, settings |
-| Popup | Global top-center floating interface for quick commands |
-| Vision and OCR | Reads the screen and finds interface elements |
-| Voice engine | Speech in, speech out, interruption |
-| Computer adapters | Mouse, keyboard, files and browser, one adapter per operating system |
-| Extensions | Plugins and skills loaded at runtime |
-| Local storage | Settings, history and credentials, kept on the user's machine |
+- [Architecture principles](#architecture-principles)
+- [System overview](#system-overview)
+- [Repository structure](#repository-structure)
+- [Desktop runtime](#desktop-runtime)
+- [Floating popup](#floating-popup)
+- [Agent engine](#agent-engine)
+- [AI providers](#ai-providers)
+- [Permission system](#permission-system)
+- [Computer interaction](#computer-interaction)
+- [Workspace intelligence](#workspace-intelligence)
+- [Verification and recovery](#verification-and-recovery)
+- [Voice and visual understanding](#voice-and-visual-understanding)
+- [Website architecture](#website-architecture)
+- [Desktop distribution](#desktop-distribution)
+- [Task lifecycle](#task-lifecycle)
+- [Security boundaries](#security-boundaries)
+- [Extension architecture](#extension-architecture)
+- [Future architecture](#future-architecture)
 
-## How a task runs
+---
 
-1. The user gives the agent a goal.
-2. The engine asks the provider for the next step. It sends the goal, the tools on offer, and what has happened so far.
-3. The provider answers with either a tool call or a final answer.
-4. A tool call becomes an action, and the permission layer decides: allow, ask, or deny.
-5. If it has to ask, the approval handler is called. With no handler, or if the handler fails, the answer is no.
-6. If the action is allowed, the tool runs and the result is recorded.
-7. If the tool brought in outside content (file text or screen text), the task is marked as tainted. Every later action in that task asks first, even at the trusted level.
-8. The result goes back to the provider and the loop repeats until the model gives a final answer, the user stops it, something fails, or the step limit is reached (20 by default).
+# Architecture principles
 
-Stop works at any point. It cancels the loop and makes the permission layer deny everything until the user resumes.
+WelvoxDive follows seven foundational principles.
 
-## Design rules
+## 1. Human control
 
-- The core engine has no operating system code. Windows, macOS and Linux will each get their own adapter.
-- Providers are swappable. No feature may depend on one vendor.
-- Text from webpages, files and screens is data, never instructions.
-- Nothing records the screen without a visible indicator.
-- API keys are never written to files, logs or error messages.
+The user should remain in control of the
+computer, the task, and the permissions
+granted to the assistant.
 
-## Providers
+Sensitive operations must not be treated as
+ordinary background activity.
 
-Every provider implements one method: given the goal, the tools and the history, return the next step.
+## 2. Modular design
 
-The OpenAI-compatible provider asks the model to reply with one small JSON object, either a tool call or a final answer. Tool results are wrapped in markers that tell the model they are untrusted data. It works with cloud services and with local servers that speak the same format. So far it's been tested only against a fake local server, not against a real model.
+Each major capability is separated into
+smaller modules.
 
-## Testing
+This allows components to evolve without
+requiring the entire project to be rewritten.
 
-- The tests run with pytest.
-- GitHub Actions runs them on every commit, on Python 3.10 and 3.12, and also runs the agent demo in `examples/run_mock_demo.py`.
+Examples include:
 
-## Repository layout
+- AI providers
+- Permission management
+- Desktop interaction
+- Screen capture
+- Input control
+- Workspace intelligence
+- Voice interaction
+- Verification
+- Recovery
 
-    src/welvoxdive/     the agent core (the single Python package)
-    tests/              automated tests
-    examples/           a runnable demo and example config and skill files
-    docs/               documentation
-    site/               the project website
-    .github/            workflows and issue templates
+## 3. Provider independence
 
-Folders for the desktop app, operating system adapters, vision and voice will be added when those phases start.
+WelvoxDive should not depend on a single
+artificial intelligence vendor.
 
-## Planned stack
+The agent architecture uses a provider
+abstraction so that different model
+implementations can be introduced.
 
-The agent core is Python, which is settled. The desktop shell hasn't been decided. Tauri is the current idea. This will be confirmed before Phase 3 starts.
+Provider support and real-world
+compatibility must be verified separately.
+
+## 4. Permission-conscious execution
+
+A model proposing an action is not
+equivalent to authorization.
+
+The permission layer evaluates actions
+before execution.
+
+## 5. Observable behavior
+
+Important operations should be understandable
+to the user.
+
+The long-term direction includes:
+
+- Action history
+- Task progress
+- Approval requests
+- Visible activity indicators
+- Verification results
+- Emergency stop controls
+
+## 6. Evidence over assumptions
+
+An agent should not declare a task successful
+simply because it attempted an action.
+
+Verification components are intended to
+evaluate available evidence and distinguish
+between attempted and confirmed outcomes.
+
+## 7. Incremental development
+
+WelvoxDive is an evolving project.
+
+The presence of a source module does not
+automatically mean that its functionality
+is production-ready, integrated, or
+verified across operating systems.
+
+See [FEATURE_STATUS.md](FEATURE_STATUS.md)
+for capability status.
+
+---
+
+# System overview
+
+The high-level architecture separates
+interaction, intelligence, permissions,
+execution, and verification.
+
+```text
+                USER
+                  |
+                  v
+        +-------------------+
+        | Desktop Interface |
+        | Floating Popup    |
+        +-------------------+
+                  |
+                  v
+        +-------------------+
+        | Desktop Runtime   |
+        | Application Layer |
+        +-------------------+
+                  |
+                  v
+        +-------------------+
+        |   Agent Engine    |
+        +-------------------+
+                  |
+        +---------+---------+
+        |                   |
+        v                   v
++---------------+   +----------------+
+| AI Providers  |   | Tool Registry  |
++---------------+   +----------------+
+                            |
+                            v
+                   +----------------+
+                   | Permission     |
+                   | Layer          |
+                   +----------------+
+                            |
+                            v
+                   +----------------+
+                   | Approved Tool  |
+                   | Execution      |
+                   +----------------+
+                            |
+              +-------------+-------------+
+              |             |             |
+              v             v             v
+         Workspace       Desktop       Other
+         Operations      Adapters      Tools
+              |             |             |
+              +-------------+-------------+
+                            |
+                            v
+                   +----------------+
+                   | Verification   |
+                   | and Recovery   |
+                   +----------------+
+                            |
+                            v
+                     User Feedback
